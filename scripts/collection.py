@@ -30,7 +30,7 @@ GITHUB_OWNER = 'formal-phylogenetics'
 
 STATUSES = ('formalized', 'in-progress', 'partial', 'todo')
 KINDS = ('theory', 'theory+algorithm', 'method', 'evaluation', 'method+evaluation', 'theory+evaluation',
-         'theory+method')
+         'theory+method', 'survey')
 ROLES = ('root', 'hub', 'library', 'paper', 'background', 'tool')
 HUB_KINDS = ('inference', 'theory')   # of a hub under the root (docs/CONVENTIONS.md, Section 1)
 # Generic module roots that older repositories use and that no new repository may use: Lean module
