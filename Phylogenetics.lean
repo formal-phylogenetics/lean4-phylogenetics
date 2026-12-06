@@ -10,6 +10,11 @@ public import Phylogenetics.Coalescent.Outcome
 public import Phylogenetics.Coalescent.PMF
 public import Phylogenetics.Coalescent.Relabel
 public import Phylogenetics.Coalescent.Tavare
+public import Phylogenetics.Coalescent.Times.Forest
+public import Phylogenetics.Coalescent.Times.Kingman
+public import Phylogenetics.Coalescent.Times.Measurable
+public import Phylogenetics.Coalescent.Times.Population
+public import Phylogenetics.Coalescent.Times.Sources
 public import Phylogenetics.Coalescent.Trace
 public import Phylogenetics.Computation.Caterpillar5
 public import Phylogenetics.Computation.Codes

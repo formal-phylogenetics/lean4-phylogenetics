@@ -23,10 +23,11 @@ imports = []
 paths = ["Phylogenetics/Network"]
 imports = ["Graphs", "Trees"]
 
-# Kingman's coalescent, the multispecies coalescent on species trees, and its computations.
+# Kingman's coalescent, the multispecies coalescent on species trees, and its computations; both
+# with coalescence times.
 [units.Coalescent]
 paths = ["Phylogenetics/Coalescent", "Phylogenetics/MSC", "Phylogenetics/Computation"]
-imports = ["Trees"]
+imports = ["ForMathlib", "Trees"]
 
 # The network multispecies coalescent, on general networks and on level-1 terms.
 [units.NMSC]
