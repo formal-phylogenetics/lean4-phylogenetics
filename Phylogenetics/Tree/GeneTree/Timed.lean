@@ -39,8 +39,9 @@ open Finset
 namespace Phylogenetics
 
 /-- A rooted binary gene tree whose nodes carry heights in coalescent units: `height C` is the
-height of the node with cluster `C`. Heights grow towards the root; the leaves need not be at the
-same height (a species tree in coalescent units need not be ultrametric). -/
+height of the node with cluster `C`, and its values on the other sets are not used. The leaves
+need not be at the same height (a species tree in coalescent units need not be ultrametric). The
+trees whose heights grow towards the root are those of `TimedTree.Built`. -/
 structure TimedTree (X : Type*) where
   /-- The rooted binary gene tree. -/
   tree : GeneTree X
