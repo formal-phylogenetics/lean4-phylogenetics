@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.7.0
+
+Kingman's coalescent and the multispecies coalescent with coalescence times, on timed gene trees, with the
+marginalization of the multispecies coalescent with times, and the measure theory and probability they use. From
+lean4-wastral (`Wastral/Length/MSCTimes/`, `Wastral/Length/TimedTree.lean`, the general parts of
+`Wastral/Length/Coalescent.lean`, `Wastral/Length/Proposition3/Measurable.lean` and `Wastral/Basic/`), where the
+declarations were in the namespace `Wastral` (`Wastral.mscGeneTree`, `Wastral.TimedTree.Built`, …); here they are in
+`Phylogenetics`, with the names that changed listed below.
+
+- `Phylogenetics/Tree/GeneTree/Timed.lean`, `TimedPaths.lean`, `TimedInduce.lean`: timed gene trees
+  (`Phylogenetics.TimedTree`, `TimedTree.join`, `TimedTree.mrcaHeight`, `TimedTree.parentHeight`,
+  `TimedTree.rootHeight`, `TimedTree.Built`, `TimedTree.lower`, `TimedTree.profile`), the lengths of their paths
+  (`TimedTree.Built.sum_path`, `TimedTree.Built.sum_pair`, `TimedTree.Built.sum_path_fun`,
+  `TimedTree.Built.sum_side_fun`), and the timed tree induced on a set of taxa (`TimedTree.induce`,
+  `TimedTree.Built.induce_spec`, `TimedTree.induceAlong`, `TimedTree.induce_lower`). `Phylogenetics/Tree/GeneTree/Basic.lean`:
+  `GeneTree.leafSet_nonempty`, `GeneTree.nonempty_of_mem_clusters`, `GeneTree.singleton_mem_clusters`, and gene trees
+  form a countable type.
+- `Phylogenetics/Coalescent/Times/`: Kingman's coalescent with coalescence times in one population (`coalesceIn`,
+  `coalescePopulation`, `popRun`, with the waiting times and pairs of `popLaw`; Kingman 1982), forests of timed lineages
+  and their restriction to marked taxa (`forestObs`, `restrictLineages`), their measurability (`GoodForest`), the law of
+  the coalescent on a forest (`kingmanLaw`), its consistency under sampling (`popLaw_map_restrictLineages_popRun`), and
+  two populations one above the other (`kingmanLaw_bind_kingmanLaw`). `kingmanLaw` and the theorems on it are stated
+  for forests on any finite set of taxa; lean4-wastral had them on four taxa.
+- `Phylogenetics/MSC/Times/`: the multispecies coalescent with coalescence times (Rannala, Yang 2003): `MSCSources`,
+  `mscSourcesLaw`, `speciesHeight`, `populationTop`, `mscLineages`, `mscGeneTree`, the validity of the gene tree
+  (`mscGeneTree_spec`), its measurability (`goodForest_mscLineages`), and its marginalization:
+  `SpeciesTree.IsInducedAlong`, `SpeciesTree.restrict_isInducedAlong`, `SpeciesTree.IsInducedAlong.identDistrib_profile`
+  and `SpeciesTree.identDistrib_profile_restrict`, the timed form of `SpeciesTree.rootedDist_restrict`. lean4-wastral
+  proved the marginalization to four taxa (`Wastral.marginal_quartet`).
+- `Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean`, `MeasureTheory/WithTop.lean`,
+  `Probability/Distributions/Exponential.lean`, `Probability/Independence/Pi.lean`, `Probability/UniformOn.lean`, in
+  Mathlib's namespaces: functions defined piecewise on countably many measurable pieces, the tails, memorylessness and
+  thinning of exponential laws, independence under product measures, and integrals against uniform laws.
+
+The area `Coalescent` of `scripts/layers.toml` imports `ForMathlib`. No declaration of the library changed its name or
+its statement.
+
+### Names from lean4-wastral
+
+Every other declaration keeps its name, with `Phylogenetics` for `Wastral`.
+
+| In lean4-wastral | Here |
+| --- | --- |
+| `Wastral.restrictForest`, and the theorems with `restrictForest` in their names | `Phylogenetics.restrictLineages`, with `restrictLineages` in their names |
+| `Wastral.TimedTree.top`, `top_leaf`, `top_join`, `top_lower`, `Built.height_le_top` | `Phylogenetics.TimedTree.rootHeight`, `rootHeight_leaf`, `rootHeight_join`, `rootHeight_lower`, `Built.height_le_rootHeight` |
+| `Wastral.TimedTree.Built.mrcaHeight_le_top` | `Phylogenetics.TimedTree.mrcaHeight_le_rootHeight` |
+| `Wastral.TimedTree.leafSet_nonempty`, `nonempty_of_mem_clusters`, `singleton_mem_clusters`, `Wastral.geneTree_leafSet_nonempty`, `Wastral.geneTree_nonempty_of_mem_clusters` | `Phylogenetics.GeneTree.leafSet_nonempty`, `nonempty_of_mem_clusters`, `singleton_mem_clusters` |
+| `Wastral.joinOpt` | `Phylogenetics.TimedTree.joinOpt` |
+| `Wastral.Realizable` and its theorems | `Phylogenetics.ForestObs.Realizable` and its theorems |
+| `Wastral.speciesHeight_child` | `Phylogenetics.speciesHeight_add_length` |
+| `Wastral.mscLineages_perm` | `Phylogenetics.lineageTaxa_mscLineages_perm` (its second part) |
+| `Wastral.measurableSet_coe_lt_top` | `Measurable.measurableSet_coe_lt` |
+| `Wastral.lintegral_uniformOn_fin` | `ProbabilityTheory.lintegral_uniformOn_fin` |
+| `Finset.measurable_inf'_real` | `Finset.measurable_inf'`, for any measurable infimum |
+| `Wastral.preimageEmb e C` | Mathlib's `Finset.preimage C e e.injective.injOn` |
+| `Wastral.quartetForestLaw`, `Wastral.quartetForestLaw_eq`, `Wastral.profile_restrictQuartet_mscGeneTree` | `Phylogenetics.restrictedForestLaw`, `Phylogenetics.restrictedForestLaw_eq`, `Phylogenetics.profile_induceAlong_mscGeneTree`, along any embedding |
+
 ## 0.6.2
 
 Module documentation only: `Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet`, `Phylogenetics.NMSC.Generic`

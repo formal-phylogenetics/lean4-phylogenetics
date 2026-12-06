@@ -35,10 +35,10 @@ needed_by = ["lean4-phylo-network: 1-5", "lean4-phylo-gene-tree: 1-7", "lean4-ph
 
 [[foundation]]
 id = "coalescent"
-name = "Kingman's coalescent, the multispecies coalescent, and the network multispecies coalescent on general networks, with quartet concordance factors, induced networks and the displayed tree model"
+name = "Kingman's coalescent and the multispecies coalescent, also with coalescence times (timed gene trees, marginalization), and the network multispecies coalescent on general networks, with quartet concordance factors, induced networks and the displayed tree model"
 status = "available"
 home = "lean4-phylogenetics"
-where = "Phylogenetics/Coalescent/, Phylogenetics/MSC/, Phylogenetics/NMSC/"
+where = "Phylogenetics/Coalescent/, Phylogenetics/MSC/, Phylogenetics/NMSC/; with coalescence times, Phylogenetics/Coalescent/Times/, Phylogenetics/MSC/Times/ and Phylogenetics/Tree/GeneTree/Timed.lean"
 needed_by = ["lean4-phylo-network: 1, 4, 5", "lean4-phylo-species-tree: 1-6", "lean4-phylo-statistics: 3, 6"]
 
 [[foundation]]
