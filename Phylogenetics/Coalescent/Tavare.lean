@@ -20,6 +20,8 @@ For `1 ≤ j ≤ i`, the probability that `i` lineages coalesce into `j` lineage
 this is equation (2) of Allman, Degnan and Rhodes (2011). We prove it for `deathProb`, the
 transition probability of the pure death process with rates `k.choose 2`, by showing that the
 entries of the powers of its generator are `deathPow m i j = ∑_k a_ijk (-(k choose 2))^m`.
+`sum_tavareCoeff_eq_zero` and `tavareCoeff_pred` are the identities of the coefficients that the
+proof uses.
 -/
 
 @[expose] public section
@@ -78,9 +80,9 @@ private theorem tavareCoeff_succ_ratio {i j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤
   field_simp
   ring
 
-/-- Gosper telescoping: `a_ijk = G(k+1) - G(k)` with `G(k) = -(k-j)(i+k-1)/((i-j)(2k-1)) a_ijk`,
-so the coefficients sum to zero when `j < i`. -/
-private theorem tavare_sum_eq_zero {i j : ℕ} (hj : 1 ≤ j) (hji : j < i) :
+/-- Tavaré's coefficients `a_ijk`, `j ≤ k ≤ i`, sum to zero when `j < i`. The proof is Gosper
+telescoping: `a_ijk = G(k+1) - G(k)` with `G(k) = -(k-j)(i+k-1)/((i-j)(2k-1)) a_ijk`. -/
+theorem sum_tavareCoeff_eq_zero {i j : ℕ} (hj : 1 ≤ j) (hji : j < i) :
     ∑ k ∈ Icc j i, tavareCoeff i j k = 0 := by
   set G : ℕ → ℝ := fun k =>
     -(((k : ℝ) - j) * ((i : ℝ) + k - 1)) / (((i : ℝ) - j) * (2 * k - 1)) * tavareCoeff i j k
@@ -118,8 +120,8 @@ private theorem tavare_prod_step (x : ℝ) (hx : 0 < x) (k : ℕ) :
     field_simp
     ring
 
-/-- `c_{i+1} a_{i,j,k} = (c_{i+1} - c_k) a_{i+1,j,k}`. -/
-private theorem tavareCoeff_pred {i j k : ℕ} (hi : 1 ≤ i) :
+/-- `c_{i+1} a_{i,j,k} = (c_{i+1} - c_k) a_{i+1,j,k}`, with `c_n = C(n, 2)`. -/
+theorem tavareCoeff_pred {i j k : ℕ} (hi : 1 ≤ i) :
     (((i + 1).choose 2 : ℕ) : ℝ) * tavareCoeff i j k =
       ((((i + 1).choose 2 : ℕ) : ℝ) - ((k.choose 2 : ℕ) : ℝ)) * tavareCoeff (i + 1) j k := by
   unfold tavareCoeff
@@ -143,7 +145,7 @@ theorem deathPow_eq_tavare (m i j : ℕ) (hj : 1 ≤ j) (hji : j ≤ i) :
     simp only [deathPow, pow_zero, mul_one]
     rcases eq_or_lt_of_le hji with rfl | hlt
     · simp [tavareCoeff_self hj]
-    · rw [tavare_sum_eq_zero hj hlt]
+    · rw [sum_tavareCoeff_eq_zero hj hlt]
       simp [hlt.ne']
   | succ m ih =>
     rw [deathPow]

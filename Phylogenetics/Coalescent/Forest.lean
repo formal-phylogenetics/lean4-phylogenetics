@@ -19,7 +19,8 @@ Kingman's coalescent.
   lineages of a forest.
 * `IsForest.isForest_merge`, `IsForest.roots_merge`, `IsForest.card_roots_merge`: merging two
   roots gives a forest with one root fewer.
-* `IsForest.card_merges`: a forest with `k` roots has `k.choose 2` distinct merges.
+* `IsForest.card_merges`: a forest with `k` roots has `k.choose 2` distinct merges;
+  `IsForest.sum_merges`: a sum over the merges is a sum over the two-element sets of roots.
 * `kingmanGenerator_apply_of_isForest`: the rows of the generator at forests;
   `IsForest.sum_kingmanGenerator_mul`, `IsForest.kingmanGenerator_mul_apply`: the first-step
   decomposition `∑ G, Q(F, G) v(G) = -(k choose 2) v(F) + ∑ G ∈ merges F, v(G)`.
@@ -292,6 +293,52 @@ theorem IsForest.card_merges {F : Finset (Finset L)} (hF : IsForest F) :
   · exact absurd rfl hCD
   · rfl
   · exact Sym2.eq_swap
+  · exact absurd rfl hCD
+
+/-- The merges of a forest are the forests `insert (P.sup id) F` for the two-element sets `P` of
+its roots, each obtained once: a sum over the merges is a sum over the pairs of roots. -/
+theorem IsForest.sum_merges {F : Finset (Finset L)} (hF : IsForest F) {M : Type*}
+    [AddCommMonoid M] (h : Finset (Finset L) → M) :
+    ∑ G ∈ merges F, h G = ∑ P ∈ (roots F).powersetCard 2, h (insert (P.sup id) F) := by
+  have hpair : ∀ P ∈ (roots F).powersetCard 2,
+      ∃ A ∈ roots F, ∃ B ∈ roots F, A ≠ B ∧ P = {A, B} := by
+    intro P hP
+    rw [mem_powersetCard] at hP
+    obtain ⟨A, B, hAB, rfl⟩ := card_eq_two.1 hP.2
+    exact ⟨A, hP.1 (mem_insert_self _ _), B, hP.1 (mem_insert_of_mem (mem_singleton_self _)),
+      hAB, rfl⟩
+  have hsup : ∀ A B : Finset L, ({A, B} : Finset (Finset L)).sup id = A ∪ B := fun A B => by
+    rw [sup_insert, sup_singleton]
+    rfl
+  have himage : merges F = ((roots F).powersetCard 2).image fun P => insert (P.sup id) F := by
+    ext G
+    rw [mem_merges, mem_image]
+    constructor
+    · rintro ⟨A, hA, B, hB, hAB, rfl⟩
+      refine ⟨{A, B}, mem_powersetCard.2 ⟨fun C hC => ?_, card_pair hAB⟩, by rw [hsup]⟩
+      rcases mem_insert.1 hC with rfl | hC
+      · exact hA
+      · rw [mem_singleton.1 hC]
+        exact hB
+    · rintro ⟨P, hP, rfl⟩
+      obtain ⟨A, hA, B, hB, hAB, rfl⟩ := hpair P hP
+      exact ⟨A, hA, B, hB, hAB, by rw [hsup]⟩
+  rw [himage, sum_image]
+  intro P hP Q hQ hPQ
+  obtain ⟨A, hA, B, hB, hAB, rfl⟩ := hpair P hP
+  obtain ⟨C, hC, D, hD, hCD, rfl⟩ := hpair Q hQ
+  simp only [hsup] at hPQ
+  have hU : A ∪ B = C ∪ D := by
+    have h : A ∪ B ∈ insert (C ∪ D) F := hPQ ▸ mem_insert_self _ _
+    rcases mem_insert.1 h with h | h
+    · exact h
+    · exact absurd h (union_not_mem_of_mem_roots hA hB hAB)
+  have hC' := forest_root_subset_union hF hA hB hC (hU ▸ subset_union_left)
+  have hD' := forest_root_subset_union hF hA hB hD (hU ▸ subset_union_right)
+  rcases hC' with rfl | rfl <;> rcases hD' with rfl | rfl
+  · exact absurd rfl hCD
+  · rfl
+  · exact pair_comm _ _
   · exact absurd rfl hCD
 
 /-- What a merge of a forest is. -/

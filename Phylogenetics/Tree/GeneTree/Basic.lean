@@ -200,6 +200,42 @@ theorem singleton_mem_clusters {t : GeneTree X} {x : X} (hx : x ∈ t.leafSet) :
     · exact Or.inr (Or.inl (ihl hx))
     · exact Or.inr (Or.inr (ihr hx))
 
+/-- In a gene tree with distinct leaf labels, two clusters are nested or disjoint. -/
+theorem laminar_clusters {t : GeneTree X} (ht : t.leaves.Nodup) :
+    ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
+  induction t with
+  | leaf x =>
+    intro C hC D hD
+    rw [clusters, Finset.mem_singleton] at hC hD
+    exact Or.inl (hC.trans hD.symm).subset
+  | node l r ihl ihr =>
+    rw [leaves, List.nodup_append] at ht
+    have hlr : Disjoint l.leafSet r.leafSet := by
+      rw [Finset.disjoint_left]
+      intro x hxl hxr
+      exact ht.2.2 x (mem_leafSet.1 hxl) x (mem_leafSet.1 hxr) rfl
+    -- a cluster of the left subtree and one of the right subtree are disjoint
+    have hcross : ∀ C ∈ l.clusters, ∀ D ∈ r.clusters, Disjoint C D := fun C hC D hD =>
+      Finset.disjoint_of_subset_left (subset_leafSet_of_mem_clusters hC)
+        (Finset.disjoint_of_subset_right (subset_leafSet_of_mem_clusters hD) hlr)
+    -- every cluster is below the root
+    have hroot : ∀ C ∈ (node l r).clusters, C ⊆ l.leafSet ∪ r.leafSet := fun C hC =>
+      leafSet_node l r ▸ subset_leafSet_of_mem_clusters hC
+    intro C hC D hD
+    have hC' := hC
+    have hD' := hD
+    rw [clusters, Finset.mem_insert, Finset.mem_union] at hC' hD'
+    rcases hC' with rfl | hCl | hCr
+    · exact Or.inr (Or.inl (hroot D hD))
+    · rcases hD' with rfl | hDl | hDr
+      · exact Or.inl (hroot C hC)
+      · exact ihl ht.1 C hCl D hDl
+      · exact Or.inr (Or.inr (hcross C hCl D hDr))
+    · rcases hD' with rfl | hDl | hDr
+      · exact Or.inl (hroot C hC)
+      · exact Or.inr (Or.inr (hcross D hDl C hCr).symm)
+      · exact ihr ht.2.1 C hCr D hDr
+
 /-- The restriction to `S` is empty exactly when no leaf is labelled in `S`. -/
 theorem restrict_eq_none_iff {S : Finset X} {t : GeneTree X} :
     t.restrict S = none ↔ ∀ x ∈ t.leaves, x ∉ S := by

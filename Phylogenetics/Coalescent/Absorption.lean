@@ -16,7 +16,8 @@ converges to the probability that the jump chain, run until one root is left, en
 * `tendsto_kingmanTransition`: the entries of `exp(tQ)` at a forest converge to those of
   `kingmanAbsorption`.
 * `kingmanAbsorption_apply`: `kingmanAbsorption F G = J^{k-1}(F, G)` for complete `G`, `0`
-  otherwise (and the identity on the empty forest).
+  otherwise (and the identity on the empty forest); `kingmanAbsorption_of_card_roots_le_one`: a
+  forest with at most one root does not change.
 * `kingmanTransition_mul_kingmanAbsorption`: running for a finite time and then for an infinite
   time is running for an infinite time.
 * `sum_kingmanTransition_comp`, `kingmanTransition_comp`, `kingmanAbsorption_comp`: a map of forests
@@ -110,6 +111,20 @@ theorem kingmanAbsorption_apply {F : Finset (Finset L)} (hF : IsForest F)
       if #(roots F) = 0 then (if G = F then 1 else 0)
       else if #(roots G) = 1 then (jumpMatrix ^ (#(roots F) - 1)) F G else 0 :=
   (absorb_tendsto hF G).limUnder_eq
+
+/-- A forest with at most one root does not change above the root. -/
+theorem kingmanAbsorption_of_card_roots_le_one {F : Finset (Finset L)} (hF : IsForest F)
+    (hk : #(roots F) ≤ 1) (G : Finset (Finset L)) :
+    kingmanAbsorption F G = if G = F then 1 else 0 := by
+  rw [kingmanAbsorption_apply hF]
+  by_cases h0 : #(roots F) = 0
+  · rw [ite_eq_left h0]
+  have h1 : #(roots F) = 1 := by omega
+  rw [ite_eq_right h0, h1, Nat.sub_self, pow_zero]
+  by_cases hG : G = F
+  · subst hG
+    simp [h1]
+  · simp [hG, Ne.symm hG]
 
 theorem kingmanAbsorption_nonneg {F : Finset (Finset L)} (hF : IsForest F)
     (G : Finset (Finset L)) : 0 ≤ kingmanAbsorption F G := by

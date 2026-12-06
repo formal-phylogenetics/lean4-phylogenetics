@@ -12,7 +12,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 * `ProbabilityTheory.indepFun_eval_update`: under a product measure, a coordinate is independent
   of the point with that coordinate replaced by a constant.
 * `ProbabilityTheory.indepFun_of_dependsOn`: under a product measure, functions of disjoint sets
-  of coordinates are independent.
+  of coordinates are independent; `ProbabilityTheory.measure_biInter_eq_prod_of_dependsOn`: so are
+  finitely many events that depend on pairwise disjoint sets of coordinates.
 * `MeasureTheory.measurePreserving_pi_prodMk`: two independent families of independent variables
   are a family of independent pairs.
 -/
@@ -125,6 +126,47 @@ theorem indepFun_of_dependsOn {ι : Type*} [Fintype ι] [DecidableEq ι] {α : �
   · funext x
     refine hgT _ _ fun i hi => ?_
     simp [ext, hi]
+
+/-- Under a product measure, events that depend on pairwise disjoint sets of coordinates are
+independent: the measure of their intersection is the product of their measures. -/
+theorem measure_biInter_eq_prod_of_dependsOn {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq κ] {α : ι → Type*} [∀ i, MeasurableSpace (α i)] {ν : ∀ i, Measure (α i)}
+    [∀ i, IsProbabilityMeasure (ν i)] (T : Finset κ) {E : κ → Set (∀ i, α i)}
+    (hE : ∀ b ∈ T, MeasurableSet (E b)) (S : κ → Finset ι)
+    (hS : ∀ b ∈ T, ∀ c ∈ T, b ≠ c → Disjoint (S b) (S c))
+    (hdep : ∀ b ∈ T, ∀ x y, (∀ i ∈ S b, x i = y i) → x ∈ E b → y ∈ E b) :
+    Measure.pi ν (⋂ b ∈ T, E b) = ∏ b ∈ T, Measure.pi ν (E b) := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | insert a T ha ih =>
+    have hsub : ∀ b ∈ T, b ∈ insert a T := fun b hb => Finset.mem_insert_of_mem hb
+    have ha' : a ∈ insert a T := Finset.mem_insert_self a T
+    rw [Finset.set_biInter_insert, Finset.prod_insert ha, ← ih (fun b hb => hE b (hsub b hb))
+      (fun b hb c hc => hS b (hsub b hb) c (hsub c hc)) (fun b hb => hdep b (hsub b hb))]
+    have hET : MeasurableSet (⋂ b ∈ T, E b) :=
+      Finset.measurableSet_biInter T fun b hb => hE b (hsub b hb)
+    have hind : IndepFun (fun x => x ∈ E a) (fun x => x ∈ ⋂ b ∈ T, E b) (Measure.pi ν) := by
+      refine indepFun_of_dependsOn (measurableSet_setOfPred.1 (hE a ha'))
+        (measurableSet_setOfPred.1 hET) (S := S a) (T := T.biUnion S) ?_ ?_ ?_
+      · rw [Finset.disjoint_biUnion_right]
+        exact fun b hb => hS a ha' b (hsub b hb) fun h => ha (h ▸ hb)
+      · intro x y hxy
+        exact propext ⟨hdep a ha' x y hxy, hdep a ha' y x fun i hi => (hxy i hi).symm⟩
+      · intro x y hxy
+        simp only [Set.mem_iInter]
+        exact propext ⟨fun h b hb => hdep b (hsub b hb) x y
+          (fun i hi => hxy i (Finset.mem_biUnion.2 ⟨b, hb, hi⟩)) (h b hb),
+          fun h b hb => hdep b (hsub b hb) y x
+          (fun i hi => (hxy i (Finset.mem_biUnion.2 ⟨b, hb, hi⟩)).symm) (h b hb)⟩
+    have h := hind.measure_inter_preimage_eq_mul {True} {True} (MeasurableSpace.measurableSet_top)
+      (MeasurableSpace.measurableSet_top)
+    have e1 : (fun x => x ∈ E a) ⁻¹' {True} = E a := by
+      ext x
+      simp
+    have e2 : (fun x => x ∈ ⋂ b ∈ T, E b) ⁻¹' {True} = ⋂ b ∈ T, E b := by
+      ext x
+      simp
+    rwa [e1, e2] at h
 
 end ProbabilityTheory
 
