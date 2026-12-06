@@ -729,9 +729,9 @@ theorem profile_induceAlong_mscGeneTree [Nonempty Y] (σ : SpeciesTree X) (e : Y
   rw [hgene, TimedTree.induceAlong, hR, Option.getD_some, hT, restrictLineages,
     List.filterMap_cons, hres, List.filterMap_nil, profile_eq_toProfile]
 
-/-- **Marginalization of the multispecies coalescent with coalescence times** (Rannala and Yang
-2003). Let `τ` be the species tree that `σ` induces along the embedding `e : Y ↪ X`. Under the
-multispecies coalescent on `σ`, the gene tree induced along `e`, with its heights measured from
+/-- **Marginalization of the multispecies coalescent with coalescence times**. Let `τ` be the
+species tree that `σ` induces along the embedding `e : Y ↪ X`. Under the multispecies coalescent of
+Rannala and Yang (2003) on `σ`, the gene tree induced along `e`, with its heights measured from
 the most recent common ancestor of `e(Y)` in `σ`, has the law of the gene tree of the multispecies
 coalescent on `τ`: their clusters and the heights of their clusters are identically
 distributed. -/
