@@ -15,11 +15,13 @@ import all Phylogenetics.Coalescent.Outcome
 import all Phylogenetics.Coalescent.PMF
 import all Phylogenetics.Coalescent.Relabel
 import all Phylogenetics.Coalescent.Tavare
+import all Phylogenetics.Coalescent.Times.DeathProcess
 import all Phylogenetics.Coalescent.Times.Forest
 import all Phylogenetics.Coalescent.Times.Kingman
 import all Phylogenetics.Coalescent.Times.Measurable
 import all Phylogenetics.Coalescent.Times.Population
 import all Phylogenetics.Coalescent.Times.Sources
+import all Phylogenetics.Coalescent.Times.Topology
 import all Phylogenetics.Coalescent.Trace
 import all Phylogenetics.Computation.Caterpillar5
 import all Phylogenetics.Computation.Codes
