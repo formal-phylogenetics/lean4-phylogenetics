@@ -132,6 +132,9 @@ import all Phylogenetics.Tree.FourPoint
 import all Phylogenetics.Tree.GeneTree.AnchorNode
 import all Phylogenetics.Tree.GeneTree.Annotate
 import all Phylogenetics.Tree.GeneTree.Basic
+import all Phylogenetics.Tree.GeneTree.Timed
+import all Phylogenetics.Tree.GeneTree.TimedInduce
+import all Phylogenetics.Tree.GeneTree.TimedPaths
 import all Phylogenetics.Tree.Metric
 import all Phylogenetics.Tree.NeighborJoining
 import all Phylogenetics.Tree.Splice

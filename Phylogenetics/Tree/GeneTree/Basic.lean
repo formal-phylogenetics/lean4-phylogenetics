@@ -1,6 +1,7 @@
 module
 
 public import Phylogenetics.Hierarchy.Defs
+public import Mathlib.Tactic.DeriveCountable
 /-!
 # Rooted binary gene trees
 
@@ -28,6 +29,8 @@ The type allows repeated leaf labels; a gene tree `t` has distinct leaf labels w
 inductive GeneTree (X : Type u) where
   | leaf (x : X)
   | node (l r : GeneTree X)
+
+deriving instance Countable for GeneTree
 
 namespace GeneTree
 
@@ -163,6 +166,39 @@ theorem subset_leafSet_of_mem_clusters {t : GeneTree X} {C : Finset X} (hC : C �
     · exact subset_rfl
     · exact (ihl hC).trans Finset.subset_union_left
     · exact (ihr hC).trans Finset.subset_union_right
+
+/-- A gene tree has a taxon. -/
+theorem leafSet_nonempty (t : GeneTree X) : t.leafSet.Nonempty := by
+  obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ t.leaves_ne_nil
+  exact ⟨x, mem_leafSet.2 hx⟩
+
+/-- Every cluster of a gene tree is nonempty. -/
+theorem nonempty_of_mem_clusters {t : GeneTree X} {C : Finset X} (hC : C ∈ t.clusters) :
+    C.Nonempty := by
+  induction t with
+  | leaf x =>
+    rw [clusters, Finset.mem_singleton] at hC
+    exact hC ▸ Finset.singleton_nonempty x
+  | node l r ihl ihr =>
+    rw [clusters, Finset.mem_insert, Finset.mem_union] at hC
+    rcases hC with rfl | hC | hC
+    · exact (leafSet_nonempty l).mono Finset.subset_union_left
+    · exact ihl hC
+    · exact ihr hC
+
+/-- The singleton of a taxon of a gene tree is one of its clusters. -/
+theorem singleton_mem_clusters {t : GeneTree X} {x : X} (hx : x ∈ t.leafSet) :
+    {x} ∈ t.clusters := by
+  induction t with
+  | leaf y =>
+    rw [leafSet_leaf, Finset.mem_singleton] at hx
+    simp [clusters, hx]
+  | node l r ihl ihr =>
+    rw [leafSet_node, Finset.mem_union] at hx
+    rw [clusters, Finset.mem_insert, Finset.mem_union]
+    rcases hx with hx | hx
+    · exact Or.inr (Or.inl (ihl hx))
+    · exact Or.inr (Or.inr (ihr hx))
 
 /-- The restriction to `S` is empty exactly when no leaf is labelled in `S`. -/
 theorem restrict_eq_none_iff {S : Finset X} {t : GeneTree X} :
