@@ -52,6 +52,9 @@ import all Phylogenetics.Hierarchy.Quartets
 import all Phylogenetics.Hierarchy.RootLocation
 import all Phylogenetics.MSC.Shapes
 import all Phylogenetics.MSC.Small
+import all Phylogenetics.MSC.Times.Basic
+import all Phylogenetics.MSC.Times.Defs
+import all Phylogenetics.MSC.Times.Marginal
 import all Phylogenetics.Hierarchy.SpeciesTree
 import all Phylogenetics.MSC.Basic
 import all Phylogenetics.MSC.Contract
@@ -166,6 +169,12 @@ namespace PhyloAudit
 meta def mainResults : List (String × Name) :=
   [("Tavaré's formula for the number of lineages", ``Phylogenetics.deathProb_eq_tavare),
    ("Marginalization of the multispecies coalescent", ``Phylogenetics.SpeciesTree.rootedDist_restrict),
+   ("Kingman's coalescent with times is consistent under sampling",
+    ``Phylogenetics.popLaw_map_restrictLineages_popRun),
+   ("Marginalization of the multispecies coalescent with times",
+    ``Phylogenetics.SpeciesTree.IsInducedAlong.identDistrib_profile),
+   ("Marginalization of the multispecies coalescent with times to a set of taxa",
+    ``Phylogenetics.SpeciesTree.identDistrib_profile_restrict),
    ("Unrooted trees are determined by their quartets", ``Phylogenetics.mem_unroot_iff_quartets),
    ("NMSC quartet CFs of the components of a cycle", ``Phylogenetics.nmsc_quartetCF),
    ("Sampling consistency: CFs of gene trees on all the taxa", ``Phylogenetics.quartetCF_eq_displays),
