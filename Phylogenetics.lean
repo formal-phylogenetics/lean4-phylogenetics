@@ -52,6 +52,7 @@ public import Phylogenetics.MSC.Small
 public import Phylogenetics.MSC.Times.Basic
 public import Phylogenetics.MSC.Times.Defs
 public import Phylogenetics.MSC.Times.Marginal
+public import Phylogenetics.MSC.Times.Topology
 public import Phylogenetics.Hierarchy.SpeciesTree
 public import Phylogenetics.MSC.Basic
 public import Phylogenetics.MSC.Contract
@@ -164,7 +165,7 @@ only it and what it imports.
 * `Phylogenetics.Coalescent`: Kingman's coalescent on forests; `Phylogenetics.Coalescent.Times`: with
   coalescence times.
 * `Phylogenetics.MSC`: the multispecies coalescent; `Phylogenetics.MSC.Times`: with coalescence
-  times.
+  times, whose gene tree topologies have the law of `Phylogenetics.MSC`.
 * `Phylogenetics.NMSC`: the network multispecies coalescent, with correlated inheritance;
   `Phylogenetics.NMSC.Level1`: the term-based coalescent on level-1 networks.
 * `Phylogenetics.Computation`: verified gene tree distributions of small species trees.

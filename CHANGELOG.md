@@ -3,8 +3,9 @@
 ## 0.7.0
 
 Kingman's coalescent and the multispecies coalescent with coalescence times, on timed gene trees, with the
-marginalization of the multispecies coalescent with times, and the measure theory and probability they use. From
-lean4-wastral (`Wastral/Length/MSCTimes/`, `Wastral/Length/TimedTree.lean`, the general parts of
+marginalization of the multispecies coalescent with times, the law of the topology of its gene tree, and the
+measure theory and probability they use. All but the law of the topology come from lean4-wastral
+(`Wastral/Length/MSCTimes/`, `Wastral/Length/TimedTree.lean`, the general parts of
 `Wastral/Length/Coalescent.lean`, `Wastral/Length/Proposition3/Measurable.lean` and `Wastral/Basic/`), where the
 declarations were in the namespace `Wastral` (`Wastral.mscGeneTree`, `Wastral.TimedTree.Built`, …); here they are in
 `Phylogenetics`, with the names that changed listed below.
@@ -29,6 +30,24 @@ declarations were in the namespace `Wastral` (`Wastral.mscGeneTree`, `Wastral.Ti
   `SpeciesTree.IsInducedAlong`, `SpeciesTree.restrict_isInducedAlong`, `SpeciesTree.IsInducedAlong.identDistrib_profile`
   and `SpeciesTree.identDistrib_profile_restrict`, the timed form of `SpeciesTree.rootedDist_restrict`. lean4-wastral
   proved the marginalization to four taxa (`Wastral.marginal_quartet`).
+- `Phylogenetics/MSC/Times/Topology.lean`, `Phylogenetics/Coalescent/Times/Topology.lean`,
+  `Phylogenetics/Coalescent/Times/DeathProcess.lean`: the bridge between the multispecies coalescent with
+  coalescence times and `SpeciesTree.rootedDist` (`docs/CONVENTIONS.md`, Section 4). With one lineage per
+  taxon, the clusters of the gene tree `mscGeneTree σ` have the law `σ.rootedDist id`, for every species tree
+  `σ` (`SpeciesTree.mscSourcesLaw_clusters_mscGeneTree`,
+  `SpeciesTree.measureReal_clusters_mscGeneTree`, `SpeciesTree.map_clusters_mscGeneTree`), and its unrooted
+  topology the law `σ.unrootedDist id` (`SpeciesTree.mscSourcesLaw_unroot_clusters_mscGeneTree`). Population by
+  population, the clusters of the forest leaving the population of a cluster `A` have the law
+  `forestDist σ.clusters σ.length id A` (`SpeciesTree.measure_clusters_mscLineages`). In one population, the
+  clusters of a forest of timed lineages form a forest whose roots are the taxa sets of its trees
+  (`isForest_forestObs`, `roots_forestObs`), and `kingmanLaw` on them is `kingmanTransition`, or
+  `kingmanAbsorption` above the root (`kingmanLaw_clusters`, `kingmanLaw_top_clusters`), by the first step of
+  the pure death process against an exponential waiting time (`intervalIntegral_deathProb`,
+  `lintegral_deathProb_expMeasure`, `continuous_deathProb`).
+- What the bridge uses in the modules that exist: `GeneTree.laminar_clusters`, `IsForest.sum_merges`,
+  `kingmanAbsorption_of_card_roots_le_one`, `ProbabilityTheory.measure_biInter_eq_prod_of_dependsOn`, and the
+  identities of Tavaré's coefficients `sum_tavareCoeff_eq_zero` and `tavareCoeff_pred`, which were private (the
+  first as `tavare_sum_eq_zero`).
 - `Phylogenetics/ForMathlib/MeasureTheory/CountablePiecewise.lean`, `MeasureTheory/WithTop.lean`,
   `Probability/Distributions/Exponential.lean`, `Probability/Independence/Pi.lean`, `Probability/UniformOn.lean`, in
   Mathlib's namespaces: functions defined piecewise on countably many measurable pieces, the tails, memorylessness and

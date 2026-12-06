@@ -57,6 +57,7 @@ import all Phylogenetics.MSC.Small
 import all Phylogenetics.MSC.Times.Basic
 import all Phylogenetics.MSC.Times.Defs
 import all Phylogenetics.MSC.Times.Marginal
+import all Phylogenetics.MSC.Times.Topology
 import all Phylogenetics.Hierarchy.SpeciesTree
 import all Phylogenetics.MSC.Basic
 import all Phylogenetics.MSC.Contract
@@ -177,6 +178,8 @@ meta def mainResults : List (String × Name) :=
     ``Phylogenetics.SpeciesTree.IsInducedAlong.identDistrib_profile),
    ("Marginalization of the multispecies coalescent with times to a set of taxa",
     ``Phylogenetics.SpeciesTree.identDistrib_profile_restrict),
+   ("The multispecies coalescent with times has the gene tree topologies of rootedDist",
+    ``Phylogenetics.SpeciesTree.mscSourcesLaw_clusters_mscGeneTree),
    ("Unrooted trees are determined by their quartets", ``Phylogenetics.mem_unroot_iff_quartets),
    ("NMSC quartet CFs of the components of a cycle", ``Phylogenetics.nmsc_quartetCF),
    ("Sampling consistency: CFs of gene trees on all the taxa", ``Phylogenetics.quartetCF_eq_displays),
