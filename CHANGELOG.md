@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0
+
+The divide and conquer framework of Quartet MaxCut (Snir, Rao 2010; its weighted form, Avni, Cohen,
+Snir 2015): the quartet graph of good and bad edges, the four cases of a quartet after a split, and the
+join of two subproblems at their artificial taxa. It comes from lean4-tree-qmc (`TreeQmc/Framework.lean`
+and the graph of `TreeQmc/QuartetGraph.lean`), where the declarations are in the namespace `TreeQmc`;
+here they are in `Phylogenetics.Amalgamation`, with the names that changed listed below.
+
+- `Phylogenetics/Tree/Amalgamation/Cases.lean`: `Satisfied`, `Violated`, `Unaffected`
+  (`TreeQmc.Untouched`), `Deferred`; `quartet_cases` (`TreeQmc.supp_quartet_cases`), `discard`
+  (`TreeQmc.supp_discard`), `eq_of_card_le_three` (`TreeQmc.main_recursion_base`).
+- `Phylogenetics/Tree/Amalgamation/Graph.lean`: `badEdge`, `goodEdge`, `cutObjective`,
+  `badEdge_goodEdge_single`. `TreeQmc.main_three_quartets` is `card_treesOn`.
+- `Phylogenetics/Tree/Amalgamation/Conquer.lean`: `liftSide`, `mem_liftSide`, `liftSide_compl`, `toSide`
+  (the private `proj` there) with `toSide_of_mem`, `toSide_of_not_mem`, `toSide_eq_some`,
+  `toSide_eq_none`, `conquer`, `conquer_spec` (`TreeQmc.main_conquer`). New: the reading of a quartet
+  tree in a subproblem (`IsLift`, `IsLift.taxa`, `exists_isLift`, `toSide_injOn`), the quartets the join
+  displays (`displays_image_liftSide`, `displays_conquer_left`, `displays_conquer_right`), and the star
+  tree (`starTree`, `mem_starTree`, `isUnrootedTree_starTree`).
+
 ## 0.7.0
 
 Kingman's coalescent and the multispecies coalescent with coalescence times, on timed gene trees, with the

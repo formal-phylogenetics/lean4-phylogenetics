@@ -222,7 +222,7 @@ id = "quartet-amalgamation"
 name = "Trees from quartets: quartet compatibility, the short quartet and dyadic closure methods, quartet MaxCut and weighted quartet objectives"
 status = "partial"
 home = "lean4-phylogenetics"
-where = "quartets and ASTRAL's dynamic program in Phylogenetics/Tree/"
+where = "quartets and ASTRAL's dynamic program in Phylogenetics/Tree/; the quartet graph of good and bad edges, the four cases of a quartet after a split and the join at artificial taxa (Snir, Rao 2010) in Phylogenetics/Tree/Amalgamation/"
 needed_by = ["lean4-phylo-combinatorics: 3", "lean4-phylo-statistics: 1", "lean4-phylo-species-tree: 1", "lean4-phylo-network: 1"]
 
 [[foundation]]

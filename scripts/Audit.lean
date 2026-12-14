@@ -136,6 +136,9 @@ import all Phylogenetics.Network.PendantCuts
 import all Phylogenetics.Network.Quartets
 import all Phylogenetics.Network.Semidirected
 import all Phylogenetics.Network.TreeOfBlobs
+import all Phylogenetics.Tree.Amalgamation.Cases
+import all Phylogenetics.Tree.Amalgamation.Conquer
+import all Phylogenetics.Tree.Amalgamation.Graph
 import all Phylogenetics.Tree.AstralDP
 import all Phylogenetics.Tree.Defs
 import all Phylogenetics.Tree.Detach
@@ -197,6 +200,10 @@ meta def mainResults : List (String × Name) :=
    ("A level-1 digraph is a phylogenetic rooted network",
     ``Phylogenetics.MetricDigraph.toRootedNetwork_isPhylogenetic),
    ("Unrooted trees are the compatible split families", ``Phylogenetics.isUnrootedTree_iff),
+   ("A quartet is satisfied, violated, unaffected or deferred by a split",
+    ``Phylogenetics.Amalgamation.quartet_cases),
+   ("Two subproblems joined at their artificial taxa give a tree with their split",
+    ``Phylogenetics.Amalgamation.conquer_spec),
    ("A tree metric determines the tree and the weights",
     ``Phylogenetics.TreeMetric.eq_of_treeMetric_eq),
    ("The general NMSC is a probability distribution on gene trees", ``Phylogenetics.sum_geneTreeDist),
