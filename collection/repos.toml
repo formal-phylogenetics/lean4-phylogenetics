@@ -20,17 +20,17 @@ lean = "leanprover/lean4:v4.37.0-rc1"
 mathlib = "v4.37.0-rc1"
 
 [train.pins]
-Phylogenetics = "3fcabfd7d191990dda268b0b3968d945b65eb59a"     # lean4-phylogenetics 0.6.1
-PhyloAlignment = "26847fddc7893195381672c74c14299035d72435"    # lean4-phylo-alignment 0.1.0
-PhyloGeneTree = "761f89ff51d52a39c9947f190eb5cd3cb2215707"     # lean4-phylo-gene-tree 0.1.0
-PhyloSpeciesTree = "c32a1e4224166fe645dc0f034291169ad5df224b"  # lean4-phylo-species-tree 0.1.0
-PhyloNetwork = "4ed2bb0f7085acbf1326f43e2a5c582ba4566125"      # lean4-phylo-network 0.2.0
-TreeOfBlobs = "265ba443cb147a33ff2478cbc311a5597db1c1c7"       # lean4-phylo-tree-of-blobs 0.3.1
-PhyloCombinatorics = "8a4fe61016489eaa2892826a2309d619df73d342" # lean4-phylo-combinatorics 0.1.0
-PhyloAlgebraic = "c730cde00d9ab76e54a641c20e53ec7bdb417a0b"    # lean4-phylo-algebraic 0.1.0
-PhyloStatistics = "d54794c6e5ce99fe96da232ec169dcaa2a5e34dd"   # lean4-phylo-statistics 0.1.0
-PhyloGeometry = "af37fc2c7f94f62f85788f981601424833a47485"     # lean4-phylo-geometry 0.1.0
-PhyloPlacement = "6728e38402c2051fd59b8d3f3f20ad9739a6c2d5"    # lean4-phylo-placement 0.1.0
+Phylogenetics = "10b63503e039bd264af3d7a6f9b680b67d77fb00"     # lean4-phylogenetics 0.8.0
+PhyloAlignment = "de173bab14e7cb04129e19161fa5bf14b5d9516d"    # lean4-phylo-alignment 0.1.0
+PhyloGeneTree = "c6534851da2744364fbdd1e488eace9c2afb5459"     # lean4-phylo-gene-tree 0.1.0
+PhyloSpeciesTree = "a17e78c669d5556d32e2b36f910fc87feedc45fc"  # lean4-phylo-species-tree 0.1.0
+PhyloNetwork = "b50faaff58b25bb82738ceda317768bdbd857111"      # lean4-phylo-network 0.2.0
+TreeOfBlobs = "7cd38af93087fc41c305e27e19011d25f429d783"       # lean4-phylo-tree-of-blobs 0.3.1
+PhyloCombinatorics = "f0503510a53780d715db5fc5ab7628b8a634886e" # lean4-phylo-combinatorics 0.1.0
+PhyloAlgebraic = "cf12c9283e53cfb96e513d0bb48baab468a899a6"    # lean4-phylo-algebraic 0.1.0
+PhyloStatistics = "fe71740ce67607490b79e0d48b30071b810f95e8"   # lean4-phylo-statistics 0.1.0
+PhyloGeometry = "89b49438b268105eabb6843bc800a4f2c832f5ee"     # lean4-phylo-geometry 0.1.0
+PhyloPlacement = "994f5ababb6d3c540b31e9002b6a14dadb8ca4c6"    # lean4-phylo-placement 0.1.0
 
 # role: root | hub | library (under a hub, with no catalog) | paper | background (a formalized paper
 #   outside every catalog) | tool
