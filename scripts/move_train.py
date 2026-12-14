@@ -129,8 +129,7 @@ def move(c: col.Collection, p: col.Paper, reqs: list[dict], cannot: list[str]) -
             body += ', with ' + ', '.join(f'{x["url"].rsplit("/", 1)[-1]} {x["rev"][:7]}' for x in subs)
         body += '.'
     body += ' The build passes.'
-    message = (f'Move to the train: {pins}\n\n{textwrap.fill(body, 100)}\n\n'
-               'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n')
+    message = f'Move to the train: {pins}\n\n{textwrap.fill(body, 100)}\n'
     sh(['git', 'add', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain'], repo)
     subprocess.run(['git', 'commit', '-q', '-F', '-'], cwd=repo, input=message, text=True, check=True)
     return sh(['git', 'rev-parse', '--short', 'HEAD'], repo).stdout.strip()
