@@ -156,9 +156,11 @@ public import Phylogenetics.Tree.FourPoint
 public import Phylogenetics.Tree.GeneTree.AnchorNode
 public import Phylogenetics.Tree.GeneTree.Annotate
 public import Phylogenetics.Tree.GeneTree.Basic
+public import Phylogenetics.Tree.GeneTree.Quartets
 public import Phylogenetics.Tree.GeneTree.Timed
 public import Phylogenetics.Tree.GeneTree.TimedInduce
 public import Phylogenetics.Tree.GeneTree.TimedPaths
+public import Phylogenetics.Tree.GeneTree.Vertices
 public import Phylogenetics.Tree.Metric
 public import Phylogenetics.Tree.NNI
 public import Phylogenetics.Tree.NeighborJoining

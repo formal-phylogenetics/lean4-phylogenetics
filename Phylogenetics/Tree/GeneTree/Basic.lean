@@ -200,6 +200,16 @@ theorem singleton_mem_clusters {t : GeneTree X} {x : X} (hx : x ∈ t.leafSet) :
     · exact Or.inr (Or.inl (ihl hx))
     · exact Or.inr (Or.inr (ihr hx))
 
+/-- In a gene tree with distinct leaf labels, the taxa below the two children of a node are
+disjoint. From lean4-wastral (`Wastral/Algorithm/GeneTreeClusters.lean`,
+`Wastral.GeneTreeClusters.disjoint_leafSet_of_nodup`) and lean4-astral-ii (`AstralII/Trees.lean`,
+`AstralII.GeneTree.disjoint_leafSet`). -/
+theorem disjoint_leafSet {l r : GeneTree X} (h : (node l r).leaves.Nodup) :
+    Disjoint l.leafSet r.leafSet := by
+  rw [leaves, List.nodup_append] at h
+  exact Finset.disjoint_left.2 fun x hxl hxr =>
+    h.2.2 x (mem_leafSet.1 hxl) x (mem_leafSet.1 hxr) rfl
+
 /-- In a gene tree with distinct leaf labels, two clusters are nested or disjoint. -/
 theorem laminar_clusters {t : GeneTree X} (ht : t.leaves.Nodup) :
     ∀ C ∈ t.clusters, ∀ D ∈ t.clusters, C ⊆ D ∨ D ⊆ C ∨ Disjoint C D := by
