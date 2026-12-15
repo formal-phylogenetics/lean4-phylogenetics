@@ -59,7 +59,7 @@ summary = "General phylogenetics, which every repository shares: rooted networks
 [[repo]]
 name = "lean4-phylo-alignment"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "inference"
 package = "PhyloAlignment"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-alignment"
@@ -71,7 +71,7 @@ summary = "What the papers on sequence alignment share and the root library does
 [[repo]]
 name = "lean4-phylo-gene-tree"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "inference"
 package = "PhyloGeneTree"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-gene-tree"
@@ -83,7 +83,7 @@ summary = "What the papers on estimating a tree from sequences share and the roo
 [[repo]]
 name = "lean4-phylo-species-tree"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "inference"
 package = "PhyloSpeciesTree"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-species-tree"
@@ -95,7 +95,7 @@ summary = "What the papers on estimating species trees share and the root librar
 [[repo]]
 name = "lean4-phylo-network"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "inference"
 package = "PhyloNetwork"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-network"
@@ -107,7 +107,8 @@ summary = "What the papers on estimating networks share, those on the tree of bl
 [[repo]]
 name = "lean4-phylo-tree-of-blobs"
 role = "library"
-parent = "lean4-phylo-network"
+parents = ["lean4-phylo-network"]
+families = ["lean4-phylo-network: 4, 5"]
 package = "TreeOfBlobs"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-tree-of-blobs"
 lean = "v4.37.0-rc1"
@@ -118,7 +119,7 @@ summary = "What only the papers of lean4-phylo-network on inferring the tree of 
 [[repo]]
 name = "lean4-phylo-placement"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "inference"
 package = "PhyloPlacement"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-placement"
@@ -130,7 +131,7 @@ summary = "What the papers on phylogenetic placement share and the root library 
 [[repo]]
 name = "lean4-phylo-combinatorics"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "theory"
 package = "PhyloCombinatorics"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-combinatorics"
@@ -142,7 +143,7 @@ summary = "What the papers on the combinatorics of trees share and the root libr
 [[repo]]
 name = "lean4-phylo-algebraic"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "theory"
 package = "PhyloAlgebraic"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-algebraic"
@@ -154,7 +155,7 @@ summary = "What the papers on algebraic phylogenetics share and the root library
 [[repo]]
 name = "lean4-phylo-statistics"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "theory"
 package = "PhyloStatistics"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-statistics"
@@ -166,7 +167,7 @@ summary = "What the papers on the statistical theory of phylogenetic inference s
 [[repo]]
 name = "lean4-phylo-geometry"
 role = "hub"
-parent = "lean4-phylogenetics"
+parents = ["lean4-phylogenetics"]
 kind = "theory"
 package = "PhyloGeometry"
 url = "https://github.com/formal-phylogenetics/lean4-phylo-geometry"
@@ -178,7 +179,7 @@ summary = "What the papers on the geometry of spaces of phylogenetic trees share
 [[repo]]
 name = "lean4-camus"
 role = "paper"
-parent = "lean4-phylo-network"
+parents = ["lean4-phylo-network"]
 package = "Camus"
 root = "Camus"
 url = "https://github.com/formal-phylogenetics/lean4-camus"
@@ -191,7 +192,7 @@ note = "Requires lean4-phylogenetics and lean4-phylo-network at the train's pins
 [[repo]]
 name = "lean4-allman2011"
 role = "paper"
-parent = "lean4-phylo-statistics"
+parents = ["lean4-phylo-statistics"]
 package = "Allman2011"
 root = "Allman2011"
 url = "https://github.com/formal-phylogenetics/lean4-allman2011"
@@ -204,7 +205,7 @@ note = "Requires lean4-phylogenetics at the train's pin, which holds its general
 [[repo]]
 name = "lean4-gusfield2007"
 role = "paper"
-parent = "lean4-phylo-combinatorics"
+parents = ["lean4-phylo-combinatorics"]
 package = "Gusfield2007"
 root = "Gusfield2007"
 url = "https://github.com/formal-phylogenetics/lean4-gusfield2007"
