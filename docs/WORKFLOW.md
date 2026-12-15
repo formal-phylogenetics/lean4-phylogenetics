@@ -15,7 +15,7 @@ commands run from this repository.
 3. Formalize it
 4. Finish it
 5. Publish it
-6. Move shared code up the tree
+6. Move shared code to its home
 7. Move the train
 8. Keep the registry and the catalogs current
 
@@ -48,7 +48,9 @@ It creates `../lean4-<id>` (or the entry's `repo`) in the layout of CONVENTIONS,
 private files (Section 7). It requires the root library, the libraries of the hubs above the paper
 (its hub, and the hubs above a sub-hub), the hubs and libraries it `uses`, and the formalized papers
 it builds on, each at its pin, and lists in the manifest
-everything they require in turn. It hard-links the compiled dependencies from local checkouts
+everything they require in turn. `--dry-run` also names the libraries whose families include the
+paper's (`families` in the registry): add one to the paper's `uses` when the paper is of that
+family. It hard-links the compiled dependencies from local checkouts
 (Mathlib from the hub's), builds, checks that the dependencies are up to date, makes the first
 commit, and marks the paper `in-progress` in its hub's catalog. Nothing is downloaded, pushed or
 created on GitHub.
@@ -90,8 +92,8 @@ under `<Root>/`, general mathematics under `<Root>/Basic/` and the results the p
 What to watch for, beyond the skill's own gates:
 
 - **Phase 1.** For each cited result, where its proof can come from: Mathlib, the root library, a
-  hub's library, another paper's repository, or nowhere yet. Record the papers that the proofs use
-  in `builds_on` in the hub's catalog.
+  hub's library, a family's library, another paper's repository, or nowhere yet. Record the papers
+  that the proofs use in `builds_on` in the hub's catalog.
 - **Phase 2.** Missing foundations (`collection/foundations.toml`): if another paper will need the
   same definitions, the maintainer decides whether to build them in their home first (Section 6).
 - **Phase 3.** The Challenge, `palomar/<Paper>/Challenge.lean`, restates its definitions in
@@ -120,30 +122,58 @@ Then Palomar's preflight (`.github/workflows/palomar_preflight_<paper>.yml`, wit
 in lower case, naming `palomar/<Paper>/comparator.json` and `palomar/<Paper>/formalization.yaml`)
 and submission, as the skill's Phase 9 describes.
 
-## 6. Move shared code up the tree
+## 6. Move shared code to its home
 
-When a second repository needs a definition or a result that lives lower in the tree:
+A definition or result moves when its home changes (CONVENTIONS, Section 4): up, when a second
+repository needs what lives lower; into a family's library, when the papers of one family share it;
+down, when only the repositories below one node under its home use it, and no family of another
+catalog needs it.
 
-1. Find its new home: the lowest node above both repositories (CONVENTIONS, Section 4).
+1. Find its new home: the lowest node above every repository that uses it, counting the families
+   that `collection/foundations.toml` says need it.
 2. In that repository, on a branch: add it under the home's names and in the directory of its topic,
-   acknowledged to its source; keep the home's conventions (its README, its changelog if it has one,
-   the audit); bump `version` in its lakefile.
-3. Where it was, replace the definition by a deprecated alias of the new one
-   (`@[deprecated (since := "<date>")] alias Old.name := New.name`), so that nothing breaks.
-4. Move the train's pin of the home (Section 7), then, in each repository that had its own copy, use
-   the home's, and prove that no statement changed (the skill's `scripts/stmt_diff.py`).
+   acknowledged to its source. Moving down, it keeps its names, which the root's namespaces allow
+   below the root (CONVENTIONS, Section 3). Keep the home's conventions (its README, its changelog
+   if it has one, the audit); bump `version` in its lakefile.
+3. Where it was:
+   - moving up, replace a theorem by a deprecated alias of the new one
+     (`@[deprecated (since := "<date>")] alias Old.name := New.name`), or by a deprecated wrapper
+     theorem when the arguments change order. A deprecated alias of a definition or a structure is
+     another constant: dot notation, `rw` and `simp` with the home's lemmas do not see through it,
+     so its users switch to the new name in the same train move, and the alias only keeps the old
+     name elaborating. An alias whose short name is the new one's makes that name ambiguous in a
+     file that opens both namespaces: there, write the new name in full;
+   - moving down, delete it: a node cannot require a node below it, so no alias can point down. The
+     changelog lists the new module of each deleted one, and its users switch their imports in the
+     same train move;
+   - a repository that declares a name of the new home (in the root's namespace, or a name the home
+     gives in Mathlib's) deletes it in the same train move. Two declarations of one name with the
+     same statement are imported without an error, and a later change to one of them breaks every
+     repository that imports both.
+4. Move the train's pins of the home (Section 7). Then, in each repository that had its own copy or
+   imported the old module: use the home's, prove that no statement changed (the skill's
+   `scripts/stmt_diff.py`, against the `commit` of its catalog entry), rerun its audit and its
+   Comparator, and update its entry (`commit`, `uses`, `covered_by`).
+
+A new library is the maintainer's decision. It is created on GitHub with the maintainer's go-ahead
+(CONVENTIONS, Section 8), added to the registry as Section 8 says, and pinned in `[train.pins]`
+before the papers of its family name it in `uses`.
 
 ## 7. Move the train
 
 To a new Lean and Mathlib release, or to new commits of the libraries:
 
 1. This repository: move its toolchain and Mathlib, build, audit, commit.
-2. Each hub and library, in the order of their requirements, a hub before its sub-hubs and its
-   libraries: move Mathlib and the pins (`lake update Phylogenetics`, and the other libraries it
-   requires), build, audit, commit.
+2. The hubs and the libraries, each after every node it requires: the hubs from the root down, a
+   hub before its sub-hubs, then the libraries, each after its hubs
+   (`python3 scripts/move_train.py --order` prints an order; nodes that do not require one another
+   move in parallel). In each: move Mathlib and the pins (`lake update Phylogenetics`, then each
+   library it requires, one at a time), build, audit, commit. Before building a checkout whose
+   `.lake/build` other checkouts hard-link (Section 2), give it a copy of its own.
 3. Edit `[train]` in `collection/repos.toml`.
-4. Each formalized paper's repository, upstream first (`builds_on` order): the same as a hub, then
-   its Comparator; and the `commit` of its entry in its hub's catalog.
+4. Each formalized paper's repository, upstream first (`builds_on` order): the same as a hub; then
+   `scripts/stmt_diff.py` against the `commit` of its entry, which shows no change to a Challenge or
+   a Solution; then its Comparator; and the `commit` of its entry in its hub's catalog.
 5. The repositories of the papers in progress: `python3 scripts/move_train.py` lists those behind
    the train, and `python3 scripts/move_train.py --behind` moves each one with a clean working tree,
    in one commit: the toolchain, the requirements that `scripts/new_paper.py` would write today, the
@@ -158,25 +188,28 @@ same way.
 
 ## 8. Keep the registry and the catalogs current
 
-- `collection/repos.toml` is the source of truth for the tree and the train,
+- `collection/repos.toml` is the source of truth for the graph and the train,
   `collection/foundations.toml` for the shared mathematics, and each hub's `catalog/papers.toml`
   for its papers. The READMEs' tables are generated from them: never edit those tables by hand.
 - `python3 scripts/status.py check` compares the registry and the catalogs with the repositories in
-  the workspace: versions against the train, the libraries of the hubs above each repository that
-  its lakefile must require, module names that two repositories share (which prevents requiring
-  both), cited sources that two repositories formalize, and papers that two entries of the catalogs
-  list. A paper has one entry in all the catalogs, in the hub of its estimator or, for a general
+  the workspace: versions against the train, the libraries that each repository's lakefile must
+  require (CONVENTIONS, Section 1) and none below it, the libraries that each paper uses, module
+  names that two repositories share (which prevents requiring both), cited sources that two
+  repositories formalize, and papers that two entries of the catalogs list. A paper has one entry in all the catalogs, in the hub of its estimator or, for a general
   result, in the hub of theory of its kind (CONVENTIONS, Section 1), and the other hubs refer to it
   by `builds_on`: two entries that share a DOI, an arXiv, PubMed or PubMed Central identifier,
   or a title and a first author are an error. Two entries by one first author with nearly the same
   title are a warning, since a preprint, a proceedings paper and a journal paper are one paper unless
   their results differ; an entry that builds on the other is not reported. It fails only on
-  errors: a bad registry or catalog, or a repository of a catalog, the root or a hub that breaks the
-  conventions.
+  errors: a bad registry or catalog, or a repository of a catalog, the root, a hub or a library that
+  breaks the conventions.
 - To add a paper: add its `[[paper]]` entry to its hub's catalog (a paper in no catalog yet, an id
   unused in every hub, and a root unused by the other repositories; for a shared repository, its
   `repo`, its root and a `paper`), then `python3 scripts/status.py readme --write`. To add a hub: add it to the registry
-  with its `parent` (the root, or the hub it is a sub-hub of) and its library's pin, give it a
+  with its `parents` (the root, or the hub it is a sub-hub of) and its library's pin, give it a
   library that requires the libraries above it, a catalog and a README with the generated blocks. A
-  library under a hub (role `library`) is added the same way, with no catalog; the papers that
-  require it name it in `uses`.
+  library (role `library`) is added the same way, with no catalog: its `parents` are the hub of its
+  family's papers, or each hub that has papers of its family; its `families` name those families of
+  the catalogs; it requires what CONVENTIONS Section 1 says; the papers that require it name it in
+  `uses`. A repository that is not on GitHub yet is listed, with its pin, in the private overlay,
+  not in the registry: the hubs' CI clones every library that the registry lists.
