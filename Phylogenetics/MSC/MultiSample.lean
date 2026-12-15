@@ -8,13 +8,26 @@ public import Phylogenetics.MSC.Basic
 [E. S. Allman, J. H. Degnan, J. A. Rhodes, *Identifying the rooted species tree from the
 distribution of unrooted gene trees under the coalescent*, J. Math. Biol. 62 (2011) 833–862]
 
-As in the proof of Corollary 10 of Allman, Degnan and Rhodes (2011): when at most two lineages are
-sampled from each taxon, the multispecies coalescent with lineages `L` sampled through a
-surjection `s : L → X` is the multispecies coalescent with one lineage per leaf on the *extended
-species tree* `σ.extend s` on the taxon set `L`: its clusters are the preimages `s⁻¹(A)` of the
+As in the proof of Corollary 10 of Allman, Degnan and Rhodes (2011): the multispecies coalescent
+with lineages `L` sampled through a surjection `s : L → X` is the multispecies coalescent with one
+lineage per leaf on the *extended species tree* `σ.extend s` on the taxon set `L`
+(`Phylogenetics.SpeciesTree.rootedDist_eq_rootedDist_extend`,
+`Phylogenetics.SpeciesTree.unrootedDist_extend`): its clusters are the preimages `s⁻¹(A)` of the
 clusters of `σ` and the singletons of `L`; the edge above `s⁻¹(A)` keeps the length of the edge
 above `A` (so the pendant edge of a taxon sampled twice becomes an internal edge), and the new
-pendant edges get length `1`.
+pendant edges get length `1`. With at most two lineages per taxon, the extended tree is binary
+(`Phylogenetics.SpeciesTree.extend_isBinary`), as Allman et al. use it.
+
+The proof is by induction on the clusters of `σ`. At a leaf `{x}` with several lineages, the
+children of `s⁻¹({x})` are the singletons of its lineages, each of which leaves its population
+unchanged, so that the forest entering the population above `s⁻¹({x})` is the forest of the
+singletons of `s⁻¹({x})`, as in the multiple-sample process.
+
+## Sources
+
+The proof for any number of lineages per taxon comes from lean4-astral-multi
+(`AstralMulti/External/Allman2011/Extend.lean`, `External.Allman2011.rootedDist_extend` and
+`External.Allman2011.unrootedDist_extend`), <https://github.com/formal-phylogenetics>.
 -/
 
 @[expose] public section
@@ -258,17 +271,52 @@ private lemma multi_childClusters_pre (σ : SpeciesTree X) {s : L → X}
       rw [ssubset_singleton_iff] at hBC
       exact (multi_pre_nonempty hs (σ.nonempty_of_mem B hBH)).ne_empty hBC
 
+omit [DecidableEq L] in
+/-- No cluster of the extended tree is the preimage of a cluster strictly inside a leaf `{x}`. -/
+private lemma multi_not_pre_ssubset_singleton (σ : SpeciesTree X) {s : L → X}
+    (hs : Function.Surjective s) {D : Finset X} (hD : D ∈ σ.clusters) (x : X) :
+    ¬ (univ.filter fun l => s l ∈ D) ⊂ univ.filter fun l => s l = x := by
+  rw [← multi_pre_singleton s x, multi_pre_ssubset_pre hs, ssubset_singleton_iff]
+  exact (σ.nonempty_of_mem D hD).ne_empty
+
+/-- The children of the preimage `s⁻¹({x})` of a taxon with at least two lineages are the
+singletons of its lineages. -/
+private lemma multi_childClusters_pre_singleton (σ : SpeciesTree X) {s : L → X}
+    (hs : Function.Surjective s) {x : X} (h2 : 2 ≤ #(univ.filter fun l => s l = x)) :
+    childClusters (extendClusters σ.clusters s) (univ.filter fun l => s l = x) =
+      (univ.filter fun l => s l = x).image fun l => {l} := by
+  ext C
+  rw [mem_image]
+  constructor
+  · intro hC
+    obtain ⟨hCE, hCP, -⟩ := mem_childClusters.1 hC
+    rcases mem_union.1 hCE with hCE | hCE
+    · obtain ⟨D, hD, rfl⟩ := mem_image.1 hCE
+      exact absurd hCP (multi_not_pre_ssubset_singleton σ hs hD x)
+    · obtain ⟨l, -, rfl⟩ := mem_image.1 hCE
+      exact ⟨l, hCP.subset (mem_singleton_self l), rfl⟩
+  · rintro ⟨l, hl, rfl⟩
+    refine mem_childClusters.2 ⟨σ.extend_singleton_mem s l,
+      (singleton_subset_iff.2 hl).ssubset_of_ne fun h => ?_, fun D hD hlD hDP => ?_⟩
+    · have := congrArg card h
+      rw [card_singleton] at this
+      omega
+    · rcases mem_union.1 hD with hD | hD
+      · obtain ⟨A', hA', rfl⟩ := mem_image.1 hD
+        exact multi_not_pre_ssubset_singleton σ hs hA' x hDP
+      · obtain ⟨l', -, rfl⟩ := mem_image.1 hD
+        exact (singleton_nonempty l).ne_empty (ssubset_singleton_iff.1 hlD)
+
 /-- Reindexing a sum over the functions on a finset along an equivalence. -/
 private lemma multi_sum_pi_equiv {ι κ α : Type*} [Fintype α] [DecidableEq ι] [DecidableEq κ]
     {S : Finset ι} {T : Finset κ} (e : S ≃ T) (g : (T → α) → ℝ) :
     ∑ f : T → α, g f = ∑ f : S → α, g (fun C => f (e.symm C)) :=
   (Fintype.sum_equiv (e.arrowCongr (Equiv.refl α)) _ _ fun _ => rfl).symm
 
-/-- The multispecies coalescent below a cluster `A` with at most two lineages per taxon is the
-multispecies coalescent below `s⁻¹(A)` in the extended species tree, with one lineage per leaf. -/
+/-- The multispecies coalescent below a cluster `A` is the multispecies coalescent below `s⁻¹(A)`
+in the extended species tree, with one lineage per leaf. -/
 private lemma multi_forestDist_extend (σ : SpeciesTree X) {s : L → X}
-    (hs : Function.Surjective s) (h2 : ∀ x, #(univ.filter fun l => s l = x) ≤ 2) {A : Finset X}
-    (hA : A ∈ σ.clusters) (G : Finset (Finset L)) :
+    (hs : Function.Surjective s) {A : Finset X} (hA : A ∈ σ.clusters) (G : Finset (Finset L)) :
     forestDist σ.clusters σ.length s A G =
       forestDist (extendClusters σ.clusters s) (σ.extendLength s) id
         (univ.filter fun l => s l ∈ A) G := by
@@ -310,37 +358,71 @@ private lemma multi_forestDist_extend (σ : SpeciesTree X) {s : L → X}
       · have := Finset.le_sup (f := fun C => g (e.symm C)) (mem_univ (e B))
         simpa using this
       · exact Finset.le_sup (mem_univ _)
-  · -- a leaf `{x}` from which one or two lineages are sampled
+  · -- a leaf `{x}`
     have hAx : A = {x} :=
       eq_singleton_iff_unique_mem.2 ⟨hx, fun y hy => card_le_one.1 hA1 y hy x hx⟩
     subst hAx
     have hx1 : 1 ≤ #(univ.filter fun l => s l = x) := by
       obtain ⟨l, hl⟩ := hs x
       exact card_pos.2 ⟨l, mem_filter.2 ⟨mem_univ l, hl⟩⟩
-    rcases (show #(univ.filter fun l => s l = x) = 1 ∨ #(univ.filter fun l => s l = x) = 2 by
-      have := h2 x; omega) with h1 | h2'
-    · obtain ⟨l, hl⟩ := card_eq_one.1 h1
-      rw [forestDist_singleton_of_card_le_one σ.isHierarchy σ.length h1.le,
+    rcases hx1.eq_or_lt with h1 | h2
+    · -- one lineage `l`: `s⁻¹({x}) = {l}` is a leaf of the extended tree
+      obtain ⟨l, hl⟩ := card_eq_one.1 h1.symm
+      rw [forestDist_singleton_of_card_le_one σ.isHierarchy σ.length h1.symm.le,
         multi_pre_singleton, hl, forestDist_id_singleton hE, multi_sampledForest_pre s {x},
         multi_pre_singleton, hl]
       congr 2
       ext C
       simp [sampledForest, eq_comm]
-    · obtain ⟨l₁, l₂, hne, hl⟩ := card_eq_two.1 h2'
+    · -- several lineages: each leaves its pendant edge alone, as its singleton
+      have h2 : 2 ≤ #(univ.filter fun l => s l = x) := h2
+      have hch := multi_childClusters_pre_singleton σ hs h2
       rw [forestDist_of_childClusters_eq_empty (σ.isHierarchy.childClusters_singleton x),
-        multi_populationKernel_pre σ hs hA (by rw [multi_pre_singleton]; omega),
-        multi_sampledForest_pre s {x}, multi_pre_singleton, hl]
-      have hch : childClusters (extendClusters σ.clusters s) {l₁, l₂} = {{l₁}, {l₂}} :=
-        hE.childClusters_eq_pair (σ.extend_singleton_mem s l₁) (σ.extend_singleton_mem s l₂)
-          (disjoint_singleton.2 hne) (insert_eq l₁ {l₂}).symm
-      rw [forestDist_of_childClusters_eq_pair hch (by simpa using hne)]
-      simp only [forestDist_id_singleton hE, ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel,
-        Finset.sum_const_zero, Finset.sum_ite_eq', mem_univ, ite_true]
-      have hsub : {{l₁}} ∪ {{l₂}} ⊆ sampledForest id ({l₁, l₂} : Finset L) := by
-        intro C hC
-        rcases mem_union.1 hC with hC | hC <;> rw [mem_singleton] at hC <;> subst hC <;>
-          simp [singleton_mem_sampledForest]
-      rw [union_eq_right.2 hsub]
+        multi_populationKernel_pre σ hs hA (by rw [multi_pre_singleton]; exact h2),
+        multi_sampledForest_pre s {x}, multi_pre_singleton,
+        forestDist.eq_1 (extendClusters σ.clusters s)]
+      have hprod : ∀ f : childClusters (extendClusters σ.clusters s)
+          (univ.filter fun l => s l = x) → Finset (Finset L),
+          (∏ C : childClusters (extendClusters σ.clusters s) (univ.filter fun l => s l = x),
+            forestDist (extendClusters σ.clusters s) (σ.extendLength s) id C (f C)) =
+            if f = fun C : childClusters (extendClusters σ.clusters s)
+              (univ.filter fun l => s l = x) => {(C : Finset L)} then 1 else 0 := by
+        intro f
+        have hC : ∀ C : childClusters (extendClusters σ.clusters s)
+            (univ.filter fun l => s l = x),
+            forestDist (extendClusters σ.clusters s) (σ.extendLength s) id C (f C) =
+              if f C = {(C : Finset L)} then 1 else 0 := by
+          intro C
+          have hCm : (C : Finset L) ∈ (univ.filter fun l => s l = x).image fun l => {l} :=
+            hch ▸ C.2
+          obtain ⟨l, -, hl⟩ := mem_image.1 hCm
+          rw [← hl, forestDist_id_singleton hE]
+        simp_rw [hC]
+        rw [Fintype.prod_ite_zero, prod_const_one]
+        simp only [funext_iff]
+      simp_rw [hprod, ite_mul, one_mul, zero_mul]
+      rw [Finset.sum_ite_eq', ite_eq_left (mem_univ _)]
+      congr 1
+      rw [univ_eq_attach, sup_attach _ fun C => ({C} : Finset (Finset L)), sup_singleton_eq_self,
+        hch, ← sampledForest_id, union_self]
+
+/-- **The extended species tree** (Allman, Degnan, Rhodes 2011, proof of Corollary 10, for any
+number of lineages per taxon). The multispecies coalescent on `σ` with the lineages `L` sampled
+through a surjection `s : L → X` is the coalescent with one lineage per leaf on the extended species
+tree. -/
+theorem SpeciesTree.rootedDist_eq_rootedDist_extend (σ : SpeciesTree X) {s : L → X}
+    (hs : Function.Surjective s) (G : Finset (Finset L)) :
+    σ.rootedDist s G = (σ.extend s hs).rootedDist id G := by
+  unfold SpeciesTree.rootedDist
+  rw [multi_forestDist_extend σ hs σ.univ_mem G, multi_pre_univ]
+  rfl
+
+/-- The same for unrooted gene trees. -/
+theorem SpeciesTree.unrootedDist_extend (σ : SpeciesTree X) {s : L → X}
+    (hs : Function.Surjective s) (T : Finset (Finset L)) :
+    σ.unrootedDist s T = (σ.extend s hs).unrootedDist id T := by
+  unfold SpeciesTree.unrootedDist
+  exact Finset.sum_congr rfl fun G _ => by rw [σ.rootedDist_eq_rootedDist_extend hs G]
 
 /-- With at most two lineages per taxon, sampling through `s` is sampling one lineage per leaf of
 the extended species tree. -/
@@ -348,9 +430,7 @@ theorem SpeciesTree.rootedDist_extend (σ : SpeciesTree X) {s : L → X}
     (hs : Function.Surjective s) (h2 : ∀ x, #(univ.filter fun l => s l = x) ≤ 2)
     (G : Finset (Finset L)) :
     σ.rootedDist s G = (σ.extend s hs).rootedDist id G := by
-  unfold SpeciesTree.rootedDist
-  rw [multi_forestDist_extend σ hs h2 σ.univ_mem G, multi_pre_univ]
-  rfl
+  exact (fun _ => σ.rootedDist_eq_rootedDist_extend hs G) h2
 
 theorem SpeciesTree.extend_isBinary {σ : SpeciesTree X} (hσ : σ.IsBinary) {s : L → X}
     (hs : Function.Surjective s) (h2 : ∀ x, #(univ.filter fun l => s l = x) ≤ 2) :
