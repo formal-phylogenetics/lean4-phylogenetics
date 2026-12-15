@@ -495,24 +495,13 @@ private theorem cherry_nonempty (s : QuartetTree X) {B : Finset X}
 `s` contains a cherry of `s`. -/
 theorem displays_unroot_iff (s : QuartetTree X) (G : Finset (Finset X)) :
     Displays (unroot G) s ↔ ∃ B ∈ s.val, B ∈ traceForest s.taxa G := by
+  rw [_root_.Phylogenetics.displays_unroot_iff]
   constructor
   · rintro ⟨A, hA, hAs⟩
-    rcases mem_unroot.1 hA with ⟨hAG, -⟩ | ⟨hAG, -⟩
-    · exact ⟨_, hAs, inter_mem_traceForest hAG (cherry_nonempty s hAs)⟩
-    · have hc : Aᶜ ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
-        ext x
-        simp only [mem_inter, mem_compl, mem_sdiff]
-        tauto
-      have hm := s.sdiff_mem hAs
-      rw [← hc] at hm
-      exact ⟨_, hm, inter_mem_traceForest hAG (cherry_nonempty s hm)⟩
+    exact ⟨_, hAs, inter_mem_traceForest hA (cherry_nonempty s hAs)⟩
   · rintro ⟨B, hB, hBt⟩
     obtain ⟨A, hA, -, rfl⟩ := mem_traceForest.1 hBt
-    refine ⟨A, mem_unroot.2 (Or.inl ⟨hA, ?_⟩), hB⟩
-    rintro rfl
-    have h1 := s.card_of_mem hB
-    rw [univ_inter, s.card_taxa] at h1
-    omega
+    exact ⟨A, hA, hB⟩
 
 /-- **The concordance factor of a quartet tree** is read from the lineages of its four taxa. -/
 theorem nmscCF_eq_cherryMass_weak (hN : N.IsPhylogenetic) (hθ : N.IsNormalized θ) (hρ : 0 ≤ ρ)

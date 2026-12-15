@@ -12,6 +12,9 @@ An unrooted tree on the taxa `X` is the family of the sides of its splits, penda
 resolved quartet tree `ab|cd` is the unordered pair of its two cherries.
 
 * `IsUnrootedTree`, `IsBinaryTree`, `IsResolutionOf`.
+* `IsSplit s`, `Split X`: a split of the taxa as the pair of its two sides (the `Split X` of
+  lean4-nanuq, `Nanuq/SplitSystems/Splits.lean`, and the bipartitions of lean4-astral,
+  `Astral/Approach/MQSST.lean`, <https://github.com/formal-phylogenetics>).
 * `QuartetTree X`, with `QuartetTree.taxa` and `QuartetTree.alternatives`; `treesOn q`: the three
   resolved quartet trees on the four taxa `q`.
 * `Displays T s`: the tree `T` displays the quartet tree `s`.
@@ -58,6 +61,15 @@ def IsBinaryTree (T : Finset (Finset X)) : Prop :=
 /-- `T` is a resolution of `T'`: an unrooted tree from which `T'` is obtained by contracting edges,
 that is, by removing splits. It may be nonbinary. -/
 def IsResolutionOf (T T' : Finset (Finset X)) : Prop := IsUnrootedTree T ∧ T' ⊆ T
+
+/-- A split `A | Aᶜ` of the taxa: the unordered pair of its two sides, both nonempty. -/
+def IsSplit (s : Finset (Finset X)) : Prop :=
+  ∃ A : Finset X, A.Nonempty ∧ Aᶜ.Nonempty ∧ s = {A, Aᶜ}
+
+/-- The splits of the taxa. -/
+abbrev Split (X : Type*) [Fintype X] [DecidableEq X] := {s : Finset (Finset X) // IsSplit s}
+
+instance : Fintype (Split X) := Fintype.ofFinite _
 
 /-- A resolved quartet tree `ab|cd`: the unordered pair of its cherries `{a,b}`, `{c,d}`. -/
 def IsQuartetTree (s : Finset (Finset X)) : Prop :=

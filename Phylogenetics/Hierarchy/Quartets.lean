@@ -27,6 +27,8 @@ the unrooted trees `σ⁻` of species trees:
 Corollary 6 of Allman, Degnan and Rhodes (2011) combines them with its own argument for the edge
 lengths.
 
+`SpeciesTree.isBinaryTree_unroot`: the unrooted tree of a binary species tree is a binary tree.
+
 ## Proofs
 
 * `mem_unroot_iff_quartets`: this is `mem_of_forall_displays`, for the unrooted tree of `σ`.
@@ -200,5 +202,12 @@ theorem exists_distinguishing_quartet (σ : SpeciesTree X) {A : Finset X}
     have := h Cᶜ (compl_mem_unroot.2 hC) (mem_compl.2 haC) (mem_compl.2 ha'C)
       (fun h' => mem_compl.1 h' hbC) (fun h' => mem_compl.1 h' hb'C)
     exact compl_injective this
+
+/-- The unrooted tree of a binary species tree is a binary tree. From lean4-wastral
+(`Wastral/Length/MSCTimes/Remark1.lean`) and lean4-caster (`Caster/Search.lean`,
+`search_isBinaryTree_unroot`), <https://github.com/formal-phylogenetics>. -/
+theorem SpeciesTree.isBinaryTree_unroot {σ : SpeciesTree X} (hσ : σ.IsBinary) :
+    IsBinaryTree (unroot σ.clusters) :=
+  ⟨σ.clusters, σ.isHierarchy, rfl, (σ.isBinary_iff_card_childClusters).1 hσ⟩
 
 end Phylogenetics

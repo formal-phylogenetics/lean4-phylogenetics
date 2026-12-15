@@ -888,6 +888,57 @@ theorem IsBinaryTree.exists_isBinaryClusterTree {𝒞 T : Finset (Finset X)} (hT
   obtain ⟨H, hH, rfl, hbin⟩ := hT
   exact ⟨H, .of_isHierarchy hH hbin fun U hU hne => hsub (mem_unroot.2 (Or.inl ⟨hU, hne⟩)), rfl⟩
 
+omit [Fintype X] in
+/-- A binary cluster tree on `C` has, for every set `t` of at least two taxa of `C`, a cluster meeting
+`t` in exactly two taxa. From lean4-wastral (`Wastral/Algorithm/NaivePlacement.lean`,
+`exists_card_inter_eq_two`) and lean4-caster (`Caster/ConsistencyAux.lean`,
+`cons_exists_card_inter_eq_two`), <https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryClusterTree.exists_card_inter_eq_two {𝒞 : Finset (Finset X)} {C : Finset X}
+    {R : Finset (Finset X)} (hR : IsBinaryClusterTree 𝒞 C R) {t : Finset X} (ht : t ⊆ C)
+    (h2 : 2 ≤ t.card) : ∃ V ∈ R, (V ∩ t).card = 2 := by
+  induction hR generalizing t with
+  | leaf x =>
+    have := card_le_card ht
+    rw [card_singleton] at this
+    omega
+  | @node A B RA RB _ _ hAB hRA hRB ihA ihB =>
+    by_cases hA2 : 2 ≤ (t ∩ A).card
+    · obtain ⟨V, hV, hVt⟩ := ihA inter_subset_right hA2
+      refine ⟨V, mem_insert_of_mem (mem_union_left _ hV), ?_⟩
+      have hVA := hRA.subset V hV
+      rw [← hVt]
+      congr 1
+      ext x
+      simp only [mem_inter]
+      exact ⟨fun h => ⟨h.1, h.2, hVA h.1⟩, fun h => ⟨h.1, h.2.1⟩⟩
+    by_cases hB2 : 2 ≤ (t ∩ B).card
+    · obtain ⟨V, hV, hVt⟩ := ihB inter_subset_right hB2
+      refine ⟨V, mem_insert_of_mem (mem_union_right _ hV), ?_⟩
+      have hVB := hRB.subset V hV
+      rw [← hVt]
+      congr 1
+      ext x
+      simp only [mem_inter]
+      exact ⟨fun h => ⟨h.1, h.2, hVB h.1⟩, fun h => ⟨h.1, h.2.1⟩⟩
+    · refine ⟨A ∪ B, mem_insert_self _ _, ?_⟩
+      have h1 : (A ∪ B) ∩ t = t := inter_eq_right.2 ht
+      have h3 : t ∩ A ∪ t ∩ B = t := by rw [← inter_union_distrib_left, inter_eq_left.2 ht]
+      have := card_union_le (t ∩ A) (t ∩ B)
+      rw [h3] at this
+      rw [h1]
+      omega
+
+/-- A binary cluster tree on `C` displays a quartet tree on every set of four taxa of `C`. From
+lean4-wastral (`Wastral/Algorithm/NaivePlacement.lean`, `exists_displays_of_isBinaryClusterTree`)
+and lean4-caster (`Caster/ConsistencyAux.lean`, `cons_exists_displays`),
+<https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryClusterTree.exists_displays {𝒞 : Finset (Finset X)} {C : Finset X}
+    {R : Finset (Finset X)} (hR : IsBinaryClusterTree 𝒞 C R) {q : Finset X} (hq : q ⊆ C)
+    (h4 : q.card = 4) : ∃ s ∈ treesOn q, Displays R s := by
+  obtain ⟨V, hV, hV2⟩ := hR.exists_card_inter_eq_two hq (by omega)
+  exact ⟨quartetOfCherry q (V ∩ q) h4 inter_subset_right hV2, by simp [mem_treesOn],
+    displays_quartetOfCherry hV h4 hV2⟩
+
 /-! ### The dynamic program -/
 
 /-- The allowed splits of `C` (Mirarab et al. 2014, Section 2): the nonempty `A' ⊂ C` with `A' ∈ X*` and

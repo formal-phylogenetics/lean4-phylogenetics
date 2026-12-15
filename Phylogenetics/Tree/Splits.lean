@@ -30,8 +30,22 @@ The combinatorics of unrooted trees, on the representation by sides of splits of
 * `QuartetTree.exists_eq_pair`, `quartetOfCherry`, `quartetTree`, `card_treesOn`,
   `QuartetTree.card_alternatives`: the three quartet trees on a set of four taxa;
 * `IsUnrootedTree.displays_unique`, `IsBinaryTree.exists_displays`: an unrooted tree displays at most one
-  quartet tree on a set of four taxa, and a binary tree exactly one;
+  quartet tree on a set of four taxa, and a binary tree exactly one
+  (`IsBinaryTree.existsUnique_displays`), `C(n, 4)` in all (`IsBinaryTree.card_displays_eq_choose`);
+  a family of nested or disjoint sets displays at most one (`displays_eq_of_nested_or_disjoint`);
+* `displays_unroot_iff`, `quartetSupport_unroot`: a rooted tree and its unrooted tree display the
+  same quartet trees;
+* `IsBinaryTree.eq_of_forall_displays`: a binary tree is determined by its quartet trees;
+* `IsBinaryTree.isBinaryHierarchy_rootedAt`: rooting a binary tree at a taxon gives a binary
+  hierarchy;
+* `quartetTree_three_ne`, `treesOn_eq_three`, `QuartetTree.taxa_eq_union`,
+  `QuartetTree.taxa_eq_univ`, `card_bipartitionQuartets`: the quartet trees on a set of four taxa,
+  and around a split;
+* `IsSplit.eq_pair_of_mem`, `IsSplit.compl_mem`, `IsSplit.card_eq_two`: splits as pairs of sides;
 * `IsUnrootedTree.contractSides`: contracting edges keeps an unrooted tree.
+
+The sources of the declarations copied from the repositories of the collection are named in their
+docstrings.
 -/
 
 @[expose] public noncomputable section
@@ -174,6 +188,127 @@ theorem isUnrootedTree_iff (hX : 2 ≤ Fintype.card X) (T : Finset (Finset X)) :
   obtain ⟨r⟩ := this
   exact ⟨rootedAt T r, rootedAt_isHierarchy h r, unroot_rootedAt h r⟩
 
+/-- The rooting at a taxon of the unrooted tree of a binary hierarchy is a binary hierarchy. -/
+private theorem isBinaryHierarchy_rootedAt_unroot {H₀ : Finset (Finset X)}
+    (hH₀ : IsBinaryHierarchy H₀) (hX : 2 ≤ Fintype.card X) (r : X) :
+    IsBinaryHierarchy (rootedAt (unroot H₀) r) := by
+  have hSF : IsSplitFamily (unroot H₀) := isSplitFamily_unroot hH₀.1 hX
+  have hmem : ∀ {D : Finset X}, D ∈ unroot H₀ → r ∉ D → D ∈ rootedAt (unroot H₀) r :=
+    fun hD hr => mem_rootedAt.2 (Or.inr (Or.inr ⟨hD, hr⟩))
+  have hside : ∀ {E : Finset X}, E ∈ H₀ → E ≠ univ → E ∈ unroot H₀ :=
+    fun hE hEu => mem_unroot.2 (Or.inl ⟨hE, hEu⟩)
+  refine ⟨rootedAt_isHierarchy hSF r, fun C hC hC2 => ?_⟩
+  rcases mem_rootedAt.1 hC with rfl | rfl | ⟨hCT, hrC⟩
+  · exact ⟨{r}, mem_rootedAt.2 (Or.inr (Or.inl rfl)), {r}ᶜ,
+      hmem (hSF.compl_mem _ (hSF.singleton_mem r)) (by simp), disjoint_compl_right,
+      union_compl _⟩
+  · simp at hC2
+  have hCu : ∀ {E : Finset X}, E ⊆ C → E ≠ univ := fun hE h => hrC (hE (h ▸ mem_univ r))
+  by_cases hCH : C ∈ H₀
+  · obtain ⟨B, hB, D, hD, hBD, hBDC⟩ := hH₀.2 C hCH hC2
+    have hBC : B ⊆ C := hBDC ▸ subset_union_left
+    have hDC : D ⊆ C := hBDC ▸ subset_union_right
+    exact ⟨B, hmem (hside hB (hCu hBC)) (fun h => hrC (hBC h)), D,
+      hmem (hside hD (hCu hDC)) (fun h => hrC (hDC h)), hBD, hBDC⟩
+  obtain ⟨hCc, hCcu⟩ : Cᶜ ∈ H₀ ∧ Cᶜ ≠ univ := by
+    rcases mem_unroot.1 hCT with h | h
+    · exact absurd h.1 hCH
+    · exact h
+  have hrCc : r ∈ Cᶜ := mem_compl.2 hrC
+  have hP := hH₀.1.parentCluster_mem hCc hCcu
+  have hCP := hH₀.1.mem_childClusters_parentCluster hCc hCcu
+  have hCPs := hH₀.1.ssubset_parentCluster hCc hCcu
+  have hP2 : 2 ≤ (parentCluster H₀ Cᶜ).card := by
+    have h1 := card_lt_card hCPs
+    have h2 := card_pos.2 ⟨r, hrCc⟩
+    omega
+  obtain ⟨B, hB, D, hD, hBD, hBDP⟩ := hH₀.2 _ hP hP2
+  rw [hH₀.1.childClusters_eq_pair hB hD hBD hBDP, mem_insert, mem_singleton] at hCP
+  obtain ⟨S, hS, hCS, hCSP⟩ : ∃ S ∈ H₀, Disjoint Cᶜ S ∧ Cᶜ ∪ S = parentCluster H₀ Cᶜ := by
+    rcases hCP with h | h
+    · exact ⟨D, hD, h ▸ hBD, h ▸ hBDP⟩
+    · exact ⟨B, hB, h ▸ hBD.symm,
+        (congrArg (· ∪ B) h).trans ((union_comm _ _).trans hBDP)⟩
+  have hSC : S ⊆ C := fun x hx => by
+    by_contra hxC
+    exact disjoint_left.1 hCS (mem_compl.2 hxC) hx
+  have hSP : S ⊆ parentCluster H₀ Cᶜ := hCSP ▸ subset_union_right
+  have hPu : parentCluster H₀ Cᶜ ≠ univ := by
+    intro hPu
+    have hSeq : S = C := by
+      refine Subset.antisymm hSC fun x hx => ?_
+      have : x ∈ Cᶜ ∪ S := hCSP ▸ hPu ▸ mem_univ x
+      rcases mem_union.1 this with h | h
+      · exact absurd hx (mem_compl.1 h)
+      · exact h
+    exact hCH (hSeq ▸ hS)
+  refine ⟨S, hmem (hside hS (hCu hSC)) (fun h => disjoint_left.1 hCS hrCc h), _,
+    hmem (mem_unroot.2 (Or.inr ⟨by rwa [compl_compl], by rwa [compl_compl]⟩))
+      (fun h => mem_compl.1 h (hCPs.subset hrCc)),
+    disjoint_left.2 fun x hx h => mem_compl.1 h (hSP hx), ?_⟩
+  ext x
+  simp only [mem_union, mem_compl]
+  constructor
+  · rintro (h | h)
+    · exact hSC h
+    · by_contra hxC
+      exact h (hCPs.subset (mem_compl.2 hxC))
+  · intro hx
+    by_cases hxP : x ∈ parentCluster H₀ Cᶜ
+    · left
+      rw [← hCSP, mem_union, mem_compl] at hxP
+      exact hxP.resolve_left (not_not.2 hx)
+    · exact Or.inr hxP
+
+/-- The rooting of a binary tree on at least two taxa at a taxon is a binary hierarchy. From
+lean4-astral-pro2 (`AstralPro2/Search/NNI.lean`, `isBinaryHierarchy_rootedAt`),
+<https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryTree.isBinaryHierarchy_rootedAt {T : Finset (Finset X)} (hT : IsBinaryTree T)
+    (hX : 2 ≤ Fintype.card X) (r : X) : IsBinaryHierarchy (rootedAt T r) := by
+  obtain ⟨H, hH, rfl⟩ := isBinaryTree_iff.1 hT
+  exact isBinaryHierarchy_rootedAt_unroot hH hX r
+
+/-! ### Splits as pairs of sides -/
+
+/-- A nonempty set with a nonempty complement and its complement form a split. -/
+theorem isSplit_pair {A : Finset X} (h : A.Nonempty) (h' : Aᶜ.Nonempty) : IsSplit {A, Aᶜ} :=
+  ⟨A, h, h', rfl⟩
+
+/-- A split is the pair of any of its sides and its complement. -/
+theorem IsSplit.eq_pair_of_mem {s : Finset (Finset X)} (hs : IsSplit s) {A : Finset X}
+    (hA : A ∈ s) : s = {A, Aᶜ} := by
+  obtain ⟨B, -, -, rfl⟩ := hs
+  rcases mem_insert.1 hA with rfl | h
+  · rfl
+  · rw [mem_singleton.1 h, compl_compl, pair_comm]
+
+/-- The complement of a side of a split is a side of it. -/
+theorem IsSplit.compl_mem {s : Finset (Finset X)} (hs : IsSplit s) {A : Finset X} (hA : A ∈ s) :
+    Aᶜ ∈ s := by
+  rw [hs.eq_pair_of_mem hA]
+  exact mem_insert_of_mem (mem_singleton_self _)
+
+/-- The sides of a split are nonempty. -/
+theorem IsSplit.nonempty_of_mem {s : Finset (Finset X)} (hs : IsSplit s) {A : Finset X}
+    (hA : A ∈ s) : A.Nonempty := by
+  obtain ⟨B, hB, hB', rfl⟩ := hs
+  rcases mem_insert.1 hA with rfl | h
+  · exact hB
+  · rw [mem_singleton.1 h]
+    exact hB'
+
+/-- A split has two sides. -/
+theorem IsSplit.card_eq_two {s : Finset (Finset X)} (hs : IsSplit s) : s.card = 2 := by
+  obtain ⟨B, ⟨x, hx⟩, -, rfl⟩ := hs
+  refine card_pair fun h => ?_
+  have : x ∈ Bᶜ := h ▸ hx
+  exact mem_compl.1 this hx
+
+/-- A side of an unrooted tree and its complement form a split. -/
+theorem IsUnrootedTree.isSplit_pair {T : Finset (Finset X)} (hT : IsUnrootedTree T)
+    {A : Finset X} (hA : A ∈ T) : IsSplit {A, Aᶜ} :=
+  Phylogenetics.isSplit_pair (hT.nonempty_of_mem hA) (hT.nonempty_of_mem (hT.compl_mem hA))
+
 /-! ### Quartet trees -/
 
 omit [Fintype X] in
@@ -191,6 +326,22 @@ omit [Fintype X] in
 theorem QuartetTree.card_taxa (s : QuartetTree X) : s.taxa.card = 4 := by
   obtain ⟨B, C, -, hB, hC, hd, ht⟩ := s.exists_eq_pair
   rw [ht, card_union_of_disjoint hd, hB, hC]
+
+omit [Fintype X] in
+/-- The taxa of a quartet tree with cherries `B` and `C` are `B ∪ C`. From lean4-qmc
+(`Qmc/Graph.lean`, `taxa_eq_of_val`) and lean4-wastral (`Wastral/ChallengeBridge.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem QuartetTree.taxa_eq_union {s : QuartetTree X} {B C : Finset X} (hs : s.val = {B, C}) :
+    s.taxa = B ∪ C := by
+  unfold QuartetTree.taxa
+  rw [hs, sup_insert, sup_singleton, id, id]
+
+/-- On four taxa, every quartet tree has all the taxa. From lean4-wastral
+(`Wastral/Support/Consistency.lean`) and lean4-banos2019 (`Banos2019/Quartet/Conditioning.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem QuartetTree.taxa_eq_univ (hX : Fintype.card X = 4) (s : QuartetTree X) :
+    s.taxa = univ :=
+  eq_univ_of_card _ (by rw [s.card_taxa, hX])
 
 omit [Fintype X] in
 theorem QuartetTree.card_of_mem (s : QuartetTree X) {B : Finset X} (hB : B ∈ s.val) : B.card = 2 :=
@@ -275,6 +426,63 @@ omit [Fintype X] in
 @[simp] theorem quartetOfCherry_taxa (q B : Finset X) (hq : q.card = 4) (hB : B ⊆ q)
     (h2 : B.card = 2) : (quartetOfCherry q B hq hB h2).taxa = q := by
   simpa [QuartetTree.taxa] using hB
+
+/-- The quartet trees whose cherries lie on the two sides of the split `A | Aᶜ` number
+`C(|A|, 2) C(|Aᶜ|, 2)`. From lean4-qmc (`Qmc/Evaluation.lean`) and lean4-tob-qmc
+(`TobQmc/Algorithms/Counts.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem card_bipartitionQuartets (A : Finset X) :
+    (bipartitionQuartets A).card = A.card.choose 2 * Aᶜ.card.choose 2 := by
+  rw [← card_powersetCard, ← card_powersetCard, ← card_product]
+  refine card_nbij (fun s => (A ∩ s.taxa, Aᶜ ∩ s.taxa)) (fun s hs => ?_)
+    (fun s hs r hr hsr => ?_) (fun BC hBC => ?_)
+  · simp only [bipartitionQuartets, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hs
+    have h1 := s.sdiff_mem hs
+    have hc : s.taxa \ (A ∩ s.taxa) = Aᶜ ∩ s.taxa := by
+      ext x
+      simp only [mem_sdiff, mem_inter, mem_compl]
+      tauto
+    rw [hc] at h1
+    simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard]
+    exact ⟨⟨inter_subset_left, s.card_of_mem hs⟩, ⟨inter_subset_left, s.card_of_mem h1⟩⟩
+  · simp only [bipartitionQuartets, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hs hr
+    simp only [Prod.mk.injEq] at hsr
+    have ht : s.taxa = r.taxa := by
+      ext x
+      have h1 := congrArg (x ∈ ·) hsr.1
+      have h2 := congrArg (x ∈ ·) hsr.2
+      simp only [mem_inter, mem_compl, eq_iff_iff] at h1 h2
+      by_cases hx : x ∈ A <;> simp_all
+    exact QuartetTree.eq_of_taxa_eq_of_mem ht hs (hsr.1 ▸ hr)
+  · obtain ⟨B, C⟩ := BC
+    simp only [coe_product, Set.mem_prod, mem_coe, mem_powersetCard] at hBC
+    obtain ⟨⟨hBA, hB⟩, hCA, hC⟩ := hBC
+    have hd : Disjoint B C :=
+      disjoint_of_subset_left hBA (disjoint_of_subset_right hCA disjoint_compl_right)
+    have h4 : (B ∪ C).card = 4 := by rw [card_union_of_disjoint hd, hB, hC]
+    have hCA' : ∀ x ∈ C, x ∉ A := fun x hx => mem_compl.1 (hCA hx)
+    have hAB : A ∩ (B ∪ C) = B := by
+      ext x
+      simp only [mem_inter, mem_union]
+      constructor
+      · rintro ⟨hx, hx' | hx'⟩
+        · exact hx'
+        · exact absurd hx (hCA' x hx')
+      · intro hx
+        exact ⟨hBA hx, Or.inl hx⟩
+    have hAC : Aᶜ ∩ (B ∪ C) = C := by
+      ext x
+      simp only [mem_inter, mem_union, mem_compl]
+      constructor
+      · rintro ⟨hx, hx' | hx'⟩
+        · exact absurd (hBA hx') hx
+        · exact hx'
+      · intro hx
+        exact ⟨hCA' x hx, Or.inr hx⟩
+    refine ⟨quartetOfCherry (B ∪ C) B h4 subset_union_left hB, ?_, ?_⟩
+    · simp only [bipartitionQuartets, coe_filter, mem_univ, true_and, Set.mem_ofPred_eq,
+        quartetOfCherry_taxa, quartetOfCherry_val, hAB]
+      simp
+    · simp only [quartetOfCherry_taxa, hAB, hAC]
 
 theorem mem_treesOn {q : Finset X} {r : QuartetTree X} : r ∈ treesOn q ↔ r.taxa = q := by
   simp [treesOn]
@@ -429,6 +637,60 @@ theorem card_treesOn {q : Finset X} (hq : q.card = 4) : (treesOn q).card = 3 := 
     · have : a ∈ ({b, c} : Finset X) := h1 ▸ (by simp)
       simp [hab, hac] at this
 
+omit [Fintype X] in
+/-- The quartet trees with cherries `{a, b}`, `{a, c}`, `{a, d}` on four distinct taxa
+`a, b, c, d` are distinct. From lean4-wastral (`Wastral/BranchSupport/Defs.lean`) and lean4-caster
+(`Caster/SearchAux.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem quartetTree_three_ne {a b c d : X} (h1 : ({a, b, c, d} : Finset X).card = 4)
+    (h2 : ({a, c, b, d} : Finset X).card = 4) (h3 : ({a, d, b, c} : Finset X).card = 4) :
+    quartetTree a b c d h1 ≠ quartetTree a c b d h2 ∧
+      quartetTree a b c d h1 ≠ quartetTree a d b c h3 ∧
+        quartetTree a c b d h2 ≠ quartetTree a d b c h3 := by
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h1
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
+  · have h1' : ({a, b} : Finset X) ∈ (quartetTree a c b d h2).val := h ▸ (by simp)
+    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
+    rcases h1' with h1' | h1'
+    · have : b ∈ ({a, c} : Finset X) := h1' ▸ (by simp)
+      simp [Ne.symm hab, hbc] at this
+    · have : a ∈ ({b, d} : Finset X) := h1' ▸ (by simp)
+      simp [hab, had] at this
+  · have h1' : ({a, b} : Finset X) ∈ (quartetTree a d b c h3).val := h ▸ (by simp)
+    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
+    rcases h1' with h1' | h1'
+    · have : b ∈ ({a, d} : Finset X) := h1' ▸ (by simp)
+      simp [Ne.symm hab, hbd] at this
+    · have : a ∈ ({b, c} : Finset X) := h1' ▸ (by simp)
+      simp [hab, hac] at this
+  · have h1' : ({a, c} : Finset X) ∈ (quartetTree a d b c h3).val := h ▸ (by simp)
+    simp only [quartetTree_val, mem_insert, mem_singleton] at h1'
+    rcases h1' with h1' | h1'
+    · have : c ∈ ({a, d} : Finset X) := h1' ▸ (by simp)
+      simp [Ne.symm hac, hcd] at this
+    · have : a ∈ ({b, c} : Finset X) := h1' ▸ (by simp)
+      simp [hab, hac] at this
+
+/-- The quartet trees with cherries `{a, b}`, `{a, c}`, `{a, d}` are the three quartet trees on
+four distinct taxa `a, b, c, d`. From lean4-wastral (`Wastral/BranchSupport/Defs.lean`) and
+lean4-caster (`Caster/SearchAux.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem treesOn_eq_three {a b c d : X} (h1 : ({a, b, c, d} : Finset X).card = 4)
+    (h2 : ({a, c, b, d} : Finset X).card = 4) (h3 : ({a, d, b, c} : Finset X).card = 4) :
+    treesOn {a, b, c, d} =
+      {quartetTree a b c d h1, quartetTree a c b d h2, quartetTree a d b c h3} := by
+  obtain ⟨n12, n13, n23⟩ := quartetTree_three_ne h1 h2 h3
+  have e2 : ({a, c, b, d} : Finset X) = {a, b, c, d} := by
+    ext x; simp only [mem_insert, mem_singleton]; tauto
+  have e3 : ({a, d, b, c} : Finset X) = {a, b, c, d} := by
+    ext x; simp only [mem_insert, mem_singleton]; tauto
+  refine (eq_of_subset_of_card_le (fun r hr => ?_) ?_).symm
+  · rw [mem_treesOn]
+    simp only [mem_insert, mem_singleton] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact quartetTree_taxa _ _ _ _ _
+    · rw [quartetTree_taxa, e2]
+    · rw [quartetTree_taxa, e3]
+  · rw [card_treesOn h1, card_insert_of_notMem (by simp [n12, n13]), card_pair n23]
+
 /-- The two notions of a displayed quartet agree: a rooted tree `G`, through its unrooted tree, displays
 the quartet tree `ab|ce` exactly when `geneTreeDisplays G a b c e` holds. No law of hierarchies is
 needed. -/
@@ -550,10 +812,71 @@ theorem IsUnrootedTree.displays_unique {T : Finset (Finset X)} (hT : IsUnrootedT
     exact QuartetTree.eq_of_taxa_eq_of_mem h hAs (this ▸ hsd)
 
 omit [Fintype X] in
+/-- A family of nested or disjoint sets displays at most one quartet tree on a set of four taxa.
+From lean4-wastral (`Wastral/Algorithm/NaivePlacement.lean`) and lean4-caster
+(`Caster/ConsistencyAux.lean`, `cons_displays_unique`), <https://github.com/formal-phylogenetics>. -/
+theorem displays_eq_of_nested_or_disjoint {F : Finset (Finset X)}
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ⊆ B ∨ B ⊆ A ∨ Disjoint A B) {s s' : QuartetTree X}
+    (hs : Displays F s) (hs' : Displays F s') (h : s.taxa = s'.taxa) : s = s' := by
+  obtain ⟨A, hA, hAs⟩ := hs
+  obtain ⟨A', hA', hAs'⟩ := hs'
+  rw [← h] at hAs'
+  have hc := s.card_of_mem hAs
+  have hc' := s'.card_of_mem hAs'
+  have hq := s.card_taxa
+  rcases hF A hA A' hA' with hsub | hsub | hdis
+  · have : A ∩ s.taxa = A' ∩ s.taxa :=
+      eq_of_subset_of_card_le (inter_subset_inter_right hsub) (by omega)
+    exact QuartetTree.eq_of_taxa_eq_of_mem h hAs (this ▸ hAs')
+  · have : A' ∩ s.taxa = A ∩ s.taxa :=
+      eq_of_subset_of_card_le (inter_subset_inter_right hsub) (by omega)
+    exact QuartetTree.eq_of_taxa_eq_of_mem h (this ▸ hAs) hAs'
+  · have hsd := s.sdiff_mem hAs
+    have : A' ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
+      apply eq_of_subset_of_card_le
+      · intro x hx
+        obtain ⟨h1, h2⟩ := mem_inter.1 hx
+        exact mem_sdiff.2 ⟨h2, fun h3 => disjoint_left.1 hdis (mem_inter.1 h3).1 h1⟩
+      · rw [card_sdiff_of_subset inter_subset_right]; omega
+    exact QuartetTree.eq_of_taxa_eq_of_mem h (this ▸ hsd) hAs'
+
+omit [Fintype X] in
 theorem Displays.mono {T T' : Finset (Finset X)} (h : T ⊆ T') {s : QuartetTree X}
     (hs : Displays T s) : Displays T' s := by
   obtain ⟨A, hA, hAs⟩ := hs
   exact ⟨A, h hA, hAs⟩
+
+/-- A rooted tree and its unrooted tree display the same quartet trees. From lean4-wastral
+(`Wastral/Algorithm/DP.lean`), lean4-astral-pro2 (`AstralPro2/Search/Subtype.lean`) and lean4-astral
+(`Astral/External/LafondScornavacca2019/Caterpillar.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem displays_unroot_iff {H : Finset (Finset X)} {s : QuartetTree X} :
+    Displays (unroot H) s ↔ Displays H s := by
+  constructor
+  · rintro ⟨A, hA, hAs⟩
+    rcases mem_unroot.1 hA with ⟨hA, -⟩ | ⟨hA, -⟩
+    · exact ⟨A, hA, hAs⟩
+    · refine ⟨Aᶜ, hA, ?_⟩
+      have : Aᶜ ∩ s.taxa = s.taxa \ (A ∩ s.taxa) := by
+        ext x
+        simp only [mem_inter, mem_compl, mem_sdiff]
+        tauto
+      rw [this]
+      exact s.sdiff_mem hAs
+  · rintro ⟨A, hA, hAs⟩
+    refine ⟨A, mem_unroot.2 (Or.inl ⟨hA, ?_⟩), hAs⟩
+    rintro rfl
+    have h1 := s.card_of_mem hAs
+    rw [univ_inter, s.card_taxa] at h1
+    omega
+
+/-- A rooted tree and its unrooted tree have the same quartet support. From lean4-wastral
+(`Wastral/Algorithm/DP.lean`) and lean4-astral-pro2 (`AstralPro2/Search/Subtype.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem quartetSupport_unroot (w : QuartetTree X → ℝ) (H : Finset (Finset X)) :
+    quartetSupport w (unroot H) = quartetSupport w H := by
+  unfold quartetSupport
+  simp only [displays_unroot_iff]
 
 /-- A side tracing a pair on four taxa displays the corresponding quartet tree. -/
 theorem displays_quartetOfCherry {T : Finset (Finset X)} {A q : Finset X} (hA : A ∈ T)
@@ -592,6 +915,33 @@ theorem IsBinaryTree.exists_displays {T : Finset (Finset X)} (hT : IsBinaryTree 
   rintro rfl
   rw [univ_inter] at heq
   omega
+
+/-- A binary tree displays exactly one quartet tree on each set of four taxa. From lean4-aster
+(`Aster/Framework/Objective.lean`) and lean4-caster (`Caster/Weights.lean`,
+`existsUnique_displays`), <https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryTree.existsUnique_displays {T : Finset (Finset X)} (hT : IsBinaryTree T)
+    {q : Finset X} (hq : q.card = 4) : ∃! s, s ∈ treesOn q ∧ Displays T s := by
+  have hU : IsUnrootedTree T := by
+    obtain ⟨H, hH, hu, -⟩ := hT
+    exact ⟨H, hH, hu⟩
+  obtain ⟨s, hs, hds⟩ := hT.exists_displays hq
+  refine ⟨s, ⟨hs, hds⟩, fun r ⟨hr, hdr⟩ => ?_⟩
+  exact hU.displays_unique hdr hds ((mem_treesOn.1 hr).trans (mem_treesOn.1 hs).symm)
+
+/-- A binary tree on `n` taxa displays `C(n, 4)` quartet trees, one on each set of four taxa. From
+lean4-astral-ii (`AstralII/Background/Tripartitions.lean`) and lean4-astral-multi
+(`AstralMulti/Background.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryTree.card_displays_eq_choose {T : Finset (Finset X)} (hT : IsBinaryTree T) :
+    (univ.filter fun s : QuartetTree X => Displays T s).card = (Fintype.card X).choose 4 := by
+  have hU : IsUnrootedTree T := by
+    obtain ⟨H, hH, hu, -⟩ := hT
+    exact ⟨H, hH, hu⟩
+  rw [← card_univ, ← card_powersetCard]
+  refine card_bij (fun s _ => s.taxa) (fun s _ => mem_powersetCard.2 ⟨subset_univ _, s.card_taxa⟩)
+    (fun s hs s' hs' h => hU.displays_unique (mem_filter.1 hs).2 (mem_filter.1 hs').2 h)
+    (fun q hq => ?_)
+  obtain ⟨s, hs, hd⟩ := hT.exists_displays (mem_powersetCard.1 hq).2
+  exact ⟨s, mem_filter.2 ⟨mem_univ s, hd⟩, mem_treesOn.1 hs⟩
 
 /-- The least cluster of a hierarchy containing a nonempty set. -/
 theorem IsHierarchy.exists_least {H : Finset (Finset X)} (hH : IsHierarchy H) {A : Finset X}
@@ -737,6 +1087,23 @@ theorem subset_of_forall_displays {T T' : Finset (Finset X)} (hT : IsUnrootedTre
     exact hSF.compl_mem _ (hSF.singleton_mem x)
   refine mem_of_forall_displays hT (by omega) (by omega) fun s hs => h s ⟨A, hA, ?_⟩
   exact (mem_filter.1 hs).2
+
+/-- A binary tree displaying every quartet tree that another binary tree displays is that tree. From
+lean4-astral (`Astral/Approach/Theorem1.lean`, `eq_of_forall_displays`),
+<https://github.com/formal-phylogenetics>. -/
+theorem IsBinaryTree.eq_of_forall_displays {T T' : Finset (Finset X)} (hT : IsBinaryTree T)
+    (hT' : IsBinaryTree T') (h : ∀ s, Displays T s → Displays T' s) : T = T' := by
+  have hU : IsUnrootedTree T := by
+    obtain ⟨H, hH, hu, -⟩ := hT
+    exact ⟨H, hH, hu⟩
+  have hU' : IsUnrootedTree T' := by
+    obtain ⟨H, hH, hu, -⟩ := hT'
+    exact ⟨H, hH, hu⟩
+  refine Subset.antisymm (subset_of_forall_displays hU' hU h)
+    (subset_of_forall_displays hU hU' fun s hs => ?_)
+  obtain ⟨r, hr, hdr⟩ := hT.exists_displays s.card_taxa
+  have e := hU'.displays_unique (h r hdr) hs (mem_treesOn.1 hr)
+  rwa [← e]
 
 /-- Contracting internal edges of a tree gives a tree. -/
 theorem IsUnrootedTree.contractSides {T C : Finset (Finset X)} (hT : IsUnrootedTree T)

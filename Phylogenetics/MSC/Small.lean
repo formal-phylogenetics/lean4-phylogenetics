@@ -14,7 +14,8 @@ The species trees and gene trees on three, four and five taxa used by Allman, De
 gene lineages carry the same labels (`A, B, C, D, E` in Allman, Degnan and Rhodes 2011).
 
 * `treeOfClusters C`: the unrooted tree whose nontrivial splits are `A | Aᶜ` for `A ∈ C`,
-  in the representation of `Phylogenetics.unroot`.
+  in the representation of `Phylogenetics.unroot`; `mem_treeOfClusters_singleton_iff` and
+  `treeOfClusters_compl`: the sides of the tree with one nontrivial split.
 * `T5 i` (`1 ≤ i ≤ 15`): the unrooted 5-taxon gene tree `T_i` of Allman, Degnan and Rhodes (2011,
   Table 5), given by one side of each of its two nontrivial splits.
 * Cluster sets of the rooted species tree shapes: on 3 taxa `((a,b),c)`; on 4 taxa the balanced
@@ -43,6 +44,47 @@ def treeOfClusters (C : Finset (Finset X)) : Finset (Finset X) :=
 singletons. -/
 def hierarchyOf (C : Finset (Finset X)) : Finset (Finset X) :=
   insert univ (C ∪ univ.image fun x => {x})
+
+/-- The sides of the splits of the unrooted tree with the nontrivial split `C | Cᶜ`: `C`, `Cᶜ`, the
+single taxa and their complements. From lean4-banos2019
+(`Banos2019/External/AllmanDegnanRhodes2011/Quartets.lean`) and lean4-astral
+(`Astral/External/Degnan2013/FourTaxa.lean`, `mem_treeOfClusters_singleton`),
+<https://github.com/formal-phylogenetics>. -/
+theorem mem_treeOfClusters_singleton_iff (hX : 2 ≤ Fintype.card X) {A C : Finset X}
+    (hC : C ≠ univ) :
+    A ∈ treeOfClusters {C} ↔ A = C ∨ Aᶜ = C ∨ (∃ x, A = {x}) ∨ ∃ x, Aᶜ = {x} := by
+  have hs : ∀ x : X, ({x} : Finset X) ≠ univ := fun x h => by
+    have := congrArg Finset.card h
+    rw [card_singleton, card_univ] at this
+    omega
+  unfold treeOfClusters
+  simp only [mem_unroot, mem_insert, mem_union, mem_singleton, mem_image, mem_univ, true_and]
+  constructor
+  · rintro (⟨h | h | ⟨x, hx⟩, hu⟩ | ⟨h | h | ⟨x, hx⟩, hu⟩)
+    · exact absurd h hu
+    · exact Or.inl h
+    · exact Or.inr (Or.inr (Or.inl ⟨x, hx.symm⟩))
+    · exact absurd h hu
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inr ⟨x, hx.symm⟩))
+  · rintro (h | h | ⟨x, hx⟩ | ⟨x, hx⟩)
+    · exact Or.inl ⟨Or.inr (Or.inl h), h ▸ hC⟩
+    · exact Or.inr ⟨Or.inr (Or.inl h), h ▸ hC⟩
+    · exact Or.inl ⟨Or.inr (Or.inr ⟨x, hx.symm⟩), hx ▸ hs x⟩
+    · exact Or.inr ⟨Or.inr (Or.inr ⟨x, hx.symm⟩), hx ▸ hs x⟩
+
+/-- The unrooted trees with the splits `C | Cᶜ` and `Cᶜ | C` are the same. From lean4-banos2019
+(`Banos2019/External/AllmanDegnanRhodes2011/Quartets.lean`) and lean4-astral
+(`Astral/External/Degnan2013/FourTaxa.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem treeOfClusters_compl (hX : 2 ≤ Fintype.card X) {C : Finset X} (hC : C ≠ univ)
+    (hCne : C.Nonempty) : treeOfClusters {Cᶜ} = treeOfClusters {C} := by
+  have hCc : Cᶜ ≠ univ := (compl_ne_univ_iff_nonempty C).2 hCne
+  ext A
+  rw [mem_treeOfClusters_singleton_iff hX hCc, mem_treeOfClusters_singleton_iff hX hC,
+    compl_inj_iff]
+  have h1 : A = Cᶜ ↔ Aᶜ = C := ⟨fun h => by rw [h, compl_compl], fun h => by rw [← h, compl_compl]⟩
+  rw [h1]
+  tauto
 
 /-! ### Three taxa -/
 
