@@ -165,6 +165,7 @@ import all Phylogenetics.Tree.NeighborJoining
 import all Phylogenetics.Tree.Splice
 import all Phylogenetics.Tree.Splits
 import all Phylogenetics.Tree.SplitsEquivalence
+import all Phylogenetics.Tree.Star
 import all Phylogenetics.Tree.XTree
 
 /-!
