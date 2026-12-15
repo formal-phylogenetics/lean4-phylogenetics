@@ -112,27 +112,6 @@ private theorem isBinaryTree_of_exists_split {T : Finset (Finset X)} (hT : IsSpl
 
 /-! ### Compatibility -/
 
-/-- Compatibility passes to the complement of the first set. -/
-private theorem compat_compl_left {P Q : Finset X}
-    (h : P ⊆ Q ∨ Q ⊆ P ∨ Disjoint P Q ∨ P ∪ Q = univ) :
-    Pᶜ ⊆ Q ∨ Q ⊆ Pᶜ ∨ Disjoint Pᶜ Q ∨ Pᶜ ∪ Q = univ := by
-  rcases h with h | h | h | h
-  · refine Or.inr (Or.inr (Or.inr (eq_univ_iff_forall.2 fun x => ?_)))
-    by_cases hx : x ∈ P
-    · exact mem_union_right _ (h hx)
-    · exact mem_union_left _ (mem_compl.2 hx)
-  · exact Or.inr (Or.inr (Or.inl (disjoint_left.2 fun x hxP hxQ => mem_compl.1 hxP (h hxQ))))
-  · exact Or.inr (Or.inl fun x hxQ => mem_compl.2 fun hxP => disjoint_left.1 h hxP hxQ)
-  · refine Or.inl fun x hx => ?_
-    have : x ∈ P ∪ Q := h ▸ mem_univ x
-    exact (mem_union.1 this).resolve_left (mem_compl.1 hx)
-
-/-- Compatibility passes to the complement of the second set. -/
-private theorem compat_compl_right {P Q : Finset X}
-    (h : P ⊆ Q ∨ Q ⊆ P ∨ Disjoint P Q ∨ P ∪ Q = univ) :
-    P ⊆ Qᶜ ∨ Qᶜ ⊆ P ∨ Disjoint P Qᶜ ∨ P ∪ Qᶜ = univ :=
-  compatible_symm (compat_compl_left (compatible_symm h))
-
 private theorem compl_eq_of_disjoint_of_union {P Q : Finset X} (hd : Disjoint P Q)
     (hu : P ∪ Q = univ) : Pᶜ = Q := by
   ext x
@@ -227,7 +206,7 @@ private theorem IsNNIQuad.compatible {T : Finset (Finset X)} (hT : IsSplitFamily
       (hT.compatible _ hSc C h.mem_C) (hT.compatible _ hSc D h.mem_D) hsub
       (fun e => h1 (by rw [← compl_compl S, e, hCDc]))
     rw [hCA] at this
-    simpa only [compl_compl] using compat_compl_left this
+    simpa only [compl_compl, Compatible] using Compatible.compl_left this
   · have hsub : S ⊆ C ∪ D := by
       rw [← hABc]
       exact subset_compl_iff_disjoint_right.2 h'
@@ -239,7 +218,7 @@ private theorem IsNNIQuad.compatible {T : Finset (Finset X)} (hT : IsSplitFamily
     have := compat_union_of_subset hA hC h.disjoint_AB h.disjoint_AC h.disjoint_BC
       (hT.compatible _ hSc A h.mem_A) (hT.compatible _ hSc B h.mem_B) hsub
       (fun e => h2 (by rw [← compl_compl S, e, hABc]))
-    simpa only [compl_compl] using compat_compl_left this
+    simpa only [compl_compl, Compatible] using Compatible.compl_left this
 
 /-! ### The far sides of an edge -/
 
@@ -379,11 +358,11 @@ theorem IsBinaryTree.nni {T : Finset (Finset X)} (hT : IsBinaryTree T) {A B C D 
     · exact compatible_symm (h.compatible hS hS'' h1' h2')
     · exact Or.inr (Or.inr (Or.inl hACBD.symm))
     · exact Or.inl Subset.rfl
-    · have := compat_compl_right (h.compatible hS hS'' h1' h2')
+    · have := Compatible.compl_right (h.compatible hS hS'' h1' h2')
       rw [hACc] at this
       exact compatible_symm this
     · exact h.compatible hS hS' h1 h2
-    · have := compat_compl_right (h.compatible hS hS' h1 h2)
+    · have := Compatible.compl_right (h.compatible hS hS' h1 h2)
       rwa [hACc] at this
     · exact hS.compatible S hS' S' hS''
   · intro S hS' h2S

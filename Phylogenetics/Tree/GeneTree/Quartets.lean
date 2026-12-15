@@ -247,7 +247,7 @@ theorem displays_trichotomy (ht : t.leaves.Nodup) {a b c e : X} (ha : a ∈ t.le
       ¬ (t.Displays a b c e ∧ t.Displays a c b e) ∧
       ¬ (t.Displays a b c e ∧ t.Displays a e b c) ∧
       ¬ (t.Displays a c b e ∧ t.Displays a e b c) := by
-  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := ne_of_card_four h4
+  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := Finset.ne_of_card_four h4
   have D1 := displays_iff_geneTreeDisplays hab hac hae hbc hbe hce ha hb hc he
   have D2 := displays_iff_geneTreeDisplays hac hab hae hbc.symm hce hbe ha hc hb he
   have D3 := displays_iff_geneTreeDisplays hae hab hac hbe.symm hce.symm hbc ha he hb hc
@@ -456,7 +456,7 @@ displays `ab|ce` exactly when the unrooted tree of its clusters does. -/
 theorem displays_iff_displays_unroot [Fintype X] (hu : t.leafSet = univ)
     {a b c e : X} (h4 : ({a, b, c, e} : Finset X).card = 4) :
     t.Displays a b c e ↔ Phylogenetics.Displays (unroot t.clusters) (quartetTree a b c e h4) := by
-  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := ne_of_card_four h4
+  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := Finset.ne_of_card_four h4
   have hmem : ∀ x, x ∈ t.leaves := fun x => mem_leafSet.1 (hu ▸ Finset.mem_univ x)
   rw [displays_iff_geneTreeDisplays hab hac hae hbc hbe hce (hmem a) (hmem b) (hmem c) (hmem e),
     displays_unroot_quartetTree_iff]
