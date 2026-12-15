@@ -162,6 +162,7 @@ import all Phylogenetics.Tree.GeneTree.TimedInduce
 import all Phylogenetics.Tree.GeneTree.TimedPaths
 import all Phylogenetics.Tree.Metric
 import all Phylogenetics.Tree.NeighborJoining
+import all Phylogenetics.Tree.RobinsonFoulds
 import all Phylogenetics.Tree.Splice
 import all Phylogenetics.Tree.Splits
 import all Phylogenetics.Tree.SplitsEquivalence

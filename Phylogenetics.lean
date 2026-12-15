@@ -157,6 +157,7 @@ public import Phylogenetics.Tree.GeneTree.TimedInduce
 public import Phylogenetics.Tree.GeneTree.TimedPaths
 public import Phylogenetics.Tree.Metric
 public import Phylogenetics.Tree.NeighborJoining
+public import Phylogenetics.Tree.RobinsonFoulds
 public import Phylogenetics.Tree.Splice
 public import Phylogenetics.Tree.Splits
 public import Phylogenetics.Tree.SplitsEquivalence
