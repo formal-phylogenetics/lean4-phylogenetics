@@ -237,6 +237,8 @@ meta def mainResults : List (String × Name) :=
    ("Neighbor joining is exact on tree metrics", ``Phylogenetics.NJ.isExactBuilder_nj),
    ("Buneman's four-point theorem", ``Phylogenetics.FourPoint.isFourPoint_iff),
    ("The optimum of the ASTRAL dynamic program", ``Phylogenetics.astralTree_isAstralOptimal),
+   ("The recursion over allowed clusters for any weight of tripartitions",
+    ``Phylogenetics.clusterValue_spec),
    ("At rho = 1, the mixture over the displayed trees", ``Phylogenetics.RootedNetwork.nmscCF_rho_one),
    ("At rho = 1, a bound on concordance factors from an arc separating a cherry",
     ``Phylogenetics.RootedNetwork.one_sub_exp_le_sub_nmscCF_rho_one),

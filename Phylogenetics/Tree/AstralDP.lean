@@ -33,7 +33,13 @@ Here:
   `IsTraceback` is backtracking under any rule for breaking ties, and `astralTrace` is one such rule;
 * `astralValue_eq_max` is the correctness of the recursion over clusters, and `IsTraceback.isAstralOptimal`,
   `astralTree_isAstralOptimal` are that Theorem 1 (its optimality part): the output is an optimum of
-  `quartetSupport` among the binary trees with sides in `𝒞`.
+  `quartetSupport` among the binary trees with sides in `𝒞`;
+* `clusterValue W 𝒞` is the same recursion for any weight `W` of tripartitions (the program over allowed
+  clusters of Bryant and Steel 2001, which ASTRAL-III and ASTRAL-Pro run with other weights), with its
+  optimal splits `clusterOptimalSplits`, backtracking `IsClusterTraceback` and the weight of a tree
+  `clusterTreeWeight`; `clusterValue_spec` and `isClusterTraceback_of_eq` are its correctness for a weight
+  symmetric in its first two parts, and `astralValue_eq_clusterValue` is ASTRAL's recursion as the case of
+  the weights of quartet trees.
 
 Running times, and the computation of `W` from the gene trees without listing quartets, are not treated.
 
@@ -42,7 +48,19 @@ Running times, and the computation of `W` from the gene trees without listing qu
 `IsSplitBy.cover` and `IsBinaryClusterTree.mono` come from lean4-astral (`Astral/Approach/Weights.lean`,
 and `Astral/Approach/Recursion.lean`, where the second is `isBinaryClusterTree_mono`);
 `IsSplitBy.taxa_subset` from lean4-wastral (`Wastral/Algorithm/DP.lean`) and lean4-astral-pro2
-(`AstralPro2/Search/Cost.lean`), <https://github.com/formal-phylogenetics>.
+(`AstralPro2/Search/Cost.lean`). The recursion for any weight comes from lean4-astral-iii
+(`AstralIII/Notation.lean`: `recValue`, and `astralValue_eq_recValue` for `astralValue_eq_clusterValue`) and
+lean4-astral-pro (`AstralPro/Algorithm/DP.lean`: `dpValue`, `dpOptimalSplits`, `IsDPTraceback`,
+`dpNodeWeight`, `dpTreeWeight`, `dpValue_spec`, `isDPTraceback_of_eq`),
+<https://github.com/formal-phylogenetics>.
+
+## References
+
+* D. Bryant, M. Steel, *Constructing optimal trees from quartets*, J. Algorithms 38 (2001) 237–259.
+* C. Zhang, M. Rabiee, E. Sayyari, S. Mirarab, *ASTRAL-III: polynomial time species tree reconstruction
+  from partially resolved gene trees*, BMC Bioinformatics 19 (2018), 153.
+* C. Zhang, C. Scornavacca, E. K. Molloy, S. Mirarab, *ASTRAL-Pro: quartet-based species-tree inference
+  despite paralogy*, Mol. Biol. Evol. 37 (2020) 3292–3307.
 -/
 
 @[expose] public noncomputable section
@@ -1209,5 +1227,281 @@ theorem astralTree_isAstralOptimal (w : QuartetTree X → ℝ) (h𝒞 : ∀ A �
     (hne : ∃ T, IsBinaryTree T ∧ T ⊆ 𝒞) : IsAstralOptimal w 𝒞 (astralTree w 𝒞) := by
   obtain ⟨T, hT, hsub⟩ := hne
   exact (isTraceback_astralTrace w 𝒞 (astralValue_univ_ne_bot hT hsub)).isAstralOptimal h𝒞
+
+/-! ### The recursion for any weight of tripartitions -/
+
+/-- The recursion over allowed clusters for any weight `W` of tripartitions:
+`V(C) = max {V(A) + V(C \ A) + W(A | C \ A | Cᶜ)}` over the allowed splits of `C`, with `V({x}) = 0`.
+The value `⊥` means that `C` has no binary tree with clusters in `𝒞`. ASTRAL's recursion is the
+case of the weights of quartet trees (`astralValue_eq_clusterValue`); ASTRAL-III and ASTRAL-Pro run
+it with other weights. -/
+def clusterValue (W : Finset X → Finset X → Finset X → ℝ) (𝒞 : Finset (Finset X)) (C : Finset X) :
+    WithBot ℝ :=
+  if C.card = 1 then 0 else
+    (astralSplits 𝒞 C).attach.sup fun A =>
+      clusterValue W 𝒞 A.1 + clusterValue W 𝒞 (C \ A.1) + ((W A.1 (C \ A.1) Cᶜ : ℝ) : WithBot ℝ)
+termination_by C.card
+decreasing_by
+  · exact card_lt_of_mem_astralSplits A.2
+  · exact card_sdiff_lt_of_mem_astralSplits A.2
+
+theorem clusterValue_of_card_eq_one (W : Finset X → Finset X → Finset X → ℝ)
+    (𝒞 : Finset (Finset X)) {C : Finset X} (h : C.card = 1) : clusterValue W 𝒞 C = 0 := by
+  rw [clusterValue, ite_eq_left h]
+
+theorem clusterValue_of_card_ne_one (W : Finset X → Finset X → Finset X → ℝ)
+    (𝒞 : Finset (Finset X)) {C : Finset X} (h : C.card ≠ 1) :
+    clusterValue W 𝒞 C = (astralSplits 𝒞 C).sup fun A =>
+      clusterValue W 𝒞 A + clusterValue W 𝒞 (C \ A) + ((W A (C \ A) Cᶜ : ℝ) : WithBot ℝ) := by
+  rw [clusterValue, ite_eq_right h]
+  exact sup_attach (astralSplits 𝒞 C) fun A =>
+    clusterValue W 𝒞 A + clusterValue W 𝒞 (C \ A) + ((W A (C \ A) Cᶜ : ℝ) : WithBot ℝ)
+
+/-- ASTRAL's recursion is the recursion with the weights of tripartitions from the quartet trees. -/
+theorem astralValue_eq_clusterValue (w : QuartetTree X → ℝ) (𝒞 : Finset (Finset X))
+    (C : Finset X) : astralValue w 𝒞 C = clusterValue (tripartitionWeight w) 𝒞 C := by
+  induction h : C.card using Nat.strong_induction_on generalizing C with
+  | _ m ih =>
+    subst h
+    by_cases h1 : C.card = 1
+    · rw [astralValue_of_card_eq_one w 𝒞 h1, clusterValue_of_card_eq_one _ 𝒞 h1]
+    · rw [astralValue_of_card_ne_one w 𝒞 h1, clusterValue_of_card_ne_one _ 𝒞 h1]
+      refine sup_congr rfl fun A hA => ?_
+      rw [ih _ (card_lt_of_mem_astralSplits hA) _ rfl,
+        ih _ (card_sdiff_lt_of_mem_astralSplits hA) _ rfl]
+
+/-- The allowed splits of `C` that attain the maximum of the recursion. -/
+def clusterOptimalSplits (W : Finset X → Finset X → Finset X → ℝ) (𝒞 : Finset (Finset X))
+    (C : Finset X) : Finset (Finset X) :=
+  (astralSplits 𝒞 C).filter fun A =>
+    clusterValue W 𝒞 C =
+      clusterValue W 𝒞 A + clusterValue W 𝒞 (C \ A) + ((W A (C \ A) Cᶜ : ℝ) : WithBot ℝ)
+
+/-- Backtracking in the recursion with the weight `W`, under any rule for breaking ties: `R` is a
+tree that backtracking can produce from `C`. -/
+inductive IsClusterTraceback (W : Finset X → Finset X → Finset X → ℝ) (𝒞 : Finset (Finset X)) :
+    Finset X → Finset (Finset X) → Prop
+  | leaf (x : X) : IsClusterTraceback W 𝒞 {x} {{x}}
+  | node {C A : Finset X} {R₁ R₂ : Finset (Finset X)} (hA : A ∈ clusterOptimalSplits W 𝒞 C)
+      (h₁ : IsClusterTraceback W 𝒞 A R₁) (h₂ : IsClusterTraceback W 𝒞 (C \ A) R₂) :
+      IsClusterTraceback W 𝒞 C (insert C (R₁ ∪ R₂))
+
+/-- The weight of the node `U` of a rooted binary tree `R`: `W(A | B | Uᶜ)` for its two children
+`A`, `B`, averaged over their two orders (`0` at a leaf). -/
+def clusterNodeWeight (W : Finset X → Finset X → Finset X → ℝ) (R : Finset (Finset X))
+    (U : Finset X) : ℝ :=
+  (∑ A ∈ childClusters R U, W A (U \ A) Uᶜ) / 2
+
+/-- The total weight of a rooted tree under the weight `W`: the sum of the weights of its nodes. -/
+def clusterTreeWeight (W : Finset X → Finset X → Finset X → ℝ) (R : Finset (Finset X)) : ℝ :=
+  ∑ U ∈ R, clusterNodeWeight W R U
+
+section ClusterValue
+
+variable {W : Finset X → Finset X → Finset X → ℝ}
+
+/-- The weight of a node depends only on its children. -/
+theorem clusterNodeWeight_congr {R R' : Finset (Finset X)} {U : Finset X}
+    (h : childClusters R U = childClusters R' U) :
+    clusterNodeWeight W R U = clusterNodeWeight W R' U := by
+  unfold clusterNodeWeight
+  rw [h]
+
+/-- At a node with the two children `A` and `B`, the average over the two orders of the children is
+`W(A | B | (A ∪ B)ᶜ)`, for a weight symmetric in its first two parts. -/
+theorem clusterNodeWeight_pair (hW : ∀ A B C, W A B C = W B A C) {R : Finset (Finset X)}
+    {A B : Finset X} (hne : A ≠ B) (hAB : Disjoint A B) (h : childClusters R (A ∪ B) = {A, B}) :
+    clusterNodeWeight W R (A ∪ B) = W A B (A ∪ B)ᶜ := by
+  unfold clusterNodeWeight
+  rw [h, sum_pair hne, union_sdiff_cancel_left hAB, union_sdiff_cancel_right hAB, hW B A]
+  ring
+
+/-- A leaf has weight zero. -/
+theorem clusterTreeWeight_leaf (x : X) : clusterTreeWeight W {{x}} = 0 := by
+  have hc : childClusters ({{x}} : Finset (Finset X)) {x} = ∅ := by
+    ext V
+    simp only [mem_childClusters, mem_singleton, notMem_empty, iff_false]
+    rintro ⟨rfl, h, -⟩
+    exact ssubset_irrefl _ h
+  unfold clusterTreeWeight clusterNodeWeight
+  rw [sum_singleton, hc, sum_empty, zero_div]
+
+/-- The weight of a tree with subtrees `RA` and `RB`: the summand of the recursion, for a weight
+symmetric in its first two parts. -/
+theorem IsBinaryClusterTree.clusterTreeWeight_node (hW : ∀ A B C, W A B C = W B A C)
+    {A B : Finset X} {RA RB : Finset (Finset X)} (hRA : IsBinaryClusterTree 𝒞 A RA)
+    (hRB : IsBinaryClusterTree 𝒞 B RB) (hAB : Disjoint A B) :
+    clusterTreeWeight W (insert (A ∪ B) (RA ∪ RB)) =
+      clusterTreeWeight W RA + clusterTreeWeight W RB + W A B (A ∪ B)ᶜ := by
+  have hAne := hRA.nonempty A hRA.self_mem
+  have hnot : A ∪ B ∉ RA ∪ RB := by
+    intro hm
+    rcases mem_union.1 hm with hm | hm
+    · exact not_subset_of_ssubset (hRB.ssubset_union_left hAB) (hRA.subset _ hm)
+    · exact not_subset_of_ssubset (hRA.ssubset_union_right hAB) (hRB.subset _ hm)
+  have hdisj : Disjoint RA RB := disjoint_left.2 fun U hUA hUB => by
+    obtain ⟨x, hx⟩ := hRA.nonempty U hUA
+    exact disjoint_left.1 hAB (hRA.subset U hUA hx) (hRB.subset U hUB hx)
+  have hne : A ≠ B := by
+    rintro rfl
+    obtain ⟨x, hx⟩ := hAne
+    exact disjoint_left.1 hAB hx hx
+  unfold clusterTreeWeight
+  rw [sum_insert hnot, sum_union hdisj,
+    clusterNodeWeight_pair hW hne hAB (IsBinaryClusterTree.childClusters_node hRA hRB hAB),
+    sum_congr rfl fun U hU => clusterNodeWeight_congr (W := W)
+      (IsBinaryClusterTree.childClusters_insert_left hRA hRB hAB subset_union_left hU),
+    sum_congr rfl fun U hU => clusterNodeWeight_congr (W := W)
+      (IsBinaryClusterTree.childClusters_insert_right hRA hRB hAB subset_union_right hU)]
+  ring
+
+/-- A binary tree on `C` with clusters in `𝒞` weighs at most the value of `C`, for a weight
+symmetric in its first two parts. -/
+theorem IsBinaryClusterTree.coe_clusterTreeWeight_le (hW : ∀ A B C, W A B C = W B A C)
+    (h : IsBinaryClusterTree 𝒞 C R) :
+    ((clusterTreeWeight W R : ℝ) : WithBot ℝ) ≤ clusterValue W 𝒞 C := by
+  induction h with
+  | leaf x =>
+    rw [clusterTreeWeight_leaf, clusterValue_of_card_eq_one W 𝒞 (card_singleton x)]
+    exact le_rfl
+  | @node A B RA RB hA hB hAB hRA hRB ihA ihB =>
+    have hAne := hRA.nonempty A hRA.self_mem
+    have hBne := hRB.nonempty B hRB.self_mem
+    have hcard : (A ∪ B).card ≠ 1 := by
+      rw [card_union_of_disjoint hAB]
+      have h1 := card_pos.2 hAne
+      have h2 := card_pos.2 hBne
+      omega
+    have hsd : (A ∪ B) \ A = B := union_sdiff_cancel_left hAB
+    have hmem : A ∈ astralSplits 𝒞 (A ∪ B) :=
+      mem_filter.2 ⟨hA, hAne, hRB.ssubset_union_left hAB, by rwa [hsd]⟩
+    rw [hRA.clusterTreeWeight_node hW hRB hAB, clusterValue_of_card_ne_one W 𝒞 hcard]
+    refine le_trans ?_ (le_sup hmem)
+    simp only [hsd]
+    rw [WithBot.coe_add, WithBot.coe_add]
+    exact add_le_add (add_le_add ihA ihB) le_rfl
+
+/-- What backtracking produces is a binary tree with clusters in `𝒞` whose weight is the value of
+`C`, for a weight symmetric in its first two parts. -/
+theorem IsClusterTraceback.spec (hW : ∀ A B C, W A B C = W B A C)
+    (h : IsClusterTraceback W 𝒞 C R) :
+    IsBinaryClusterTree 𝒞 C R ∧ clusterValue W 𝒞 C = ((clusterTreeWeight W R : ℝ) : WithBot ℝ) := by
+  induction h with
+  | leaf x =>
+    refine ⟨.leaf x, ?_⟩
+    rw [clusterValue_of_card_eq_one W 𝒞 (card_singleton x), clusterTreeWeight_leaf]
+    rfl
+  | @node C A R₁ R₂ hA _ _ ih₁ ih₂ =>
+    obtain ⟨hsplit, hval⟩ := mem_filter.1 hA
+    obtain ⟨hA𝒞, -, hAC, hcompl⟩ := mem_filter.1 hsplit
+    have hAB : Disjoint A (C \ A) := disjoint_sdiff
+    have hCe : A ∪ (C \ A) = C := union_sdiff_of_subset hAC.subset
+    have htree := IsBinaryClusterTree.node hA𝒞 hcompl hAB ih₁.1 ih₂.1
+    have hw := ih₁.1.clusterTreeWeight_node hW ih₂.1 hAB
+    rw [hCe] at htree hw
+    refine ⟨htree, ?_⟩
+    rw [hval, ih₁.2, ih₂.2, hw, WithBot.coe_add, WithBot.coe_add]
+
+/-- Backtracking can run from every `C` whose value is not `⊥`: at each step some allowed split
+attains the maximum. -/
+theorem exists_isClusterTraceback (hC : clusterValue W 𝒞 C ≠ ⊥) :
+    ∃ R, IsClusterTraceback W 𝒞 C R := by
+  induction hn : C.card using Nat.strong_induction_on generalizing C with
+  | _ n ih =>
+    by_cases h1 : C.card = 1
+    · obtain ⟨x, rfl⟩ := card_eq_one.1 h1
+      exact ⟨_, .leaf x⟩
+    · have hsup := clusterValue_of_card_ne_one W 𝒞 h1
+      have hne : (astralSplits 𝒞 C).Nonempty :=
+        ne_empty_iff_nonempty.1 fun he => hC (by rw [hsup, he, sup_empty])
+      obtain ⟨A, hA, hvalA⟩ := exists_mem_eq_sup (astralSplits 𝒞 C) hne fun A =>
+        clusterValue W 𝒞 A + clusterValue W 𝒞 (C \ A) + ((W A (C \ A) Cᶜ : ℝ) : WithBot ℝ)
+      have hval := hsup.trans hvalA
+      have hopt : A ∈ clusterOptimalSplits W 𝒞 C := mem_filter.2 ⟨hA, hval⟩
+      rw [hval] at hC
+      have hbot₁ : clusterValue W 𝒞 A ≠ ⊥ := fun hb => hC (by rw [hb]; simp)
+      have hbot₂ : clusterValue W 𝒞 (C \ A) ≠ ⊥ := fun hb => hC (by rw [hb]; simp)
+      obtain ⟨R₁, hR₁⟩ := ih _ (hn ▸ card_lt_of_mem_astralSplits hA) hbot₁ rfl
+      obtain ⟨R₂, hR₂⟩ := ih _ (hn ▸ card_sdiff_lt_of_mem_astralSplits hA) hbot₂ rfl
+      exact ⟨_, .node hopt hR₁ hR₂⟩
+
+/-- **Correctness of the recursion, for any weight of tripartitions symmetric in its first two
+parts.** When `C` has a binary tree with clusters in `𝒞`, backtracking can run, and every tree it
+produces is such a tree, whose weight is the value of `C` and is the largest weight of such a tree.
+
+This is the argument of Mirarab et al. 2014 for ASTRAL's weight (`astralValue_eq_max`): the weight of
+a tree with two subtrees `A` and `B` is the sum of their weights and of `W(A | B | (A ∪ B)ᶜ)`, since
+`W` is symmetric in its first two parts; so by induction on `C`, every binary tree on `C` with
+clusters in `𝒞` weighs at most the value of `C`, and backtracking assembles such a tree that attains
+it. -/
+theorem clusterValue_spec (hW : ∀ A B C, W A B C = W B A C) (h : ∃ R, IsBinaryClusterTree 𝒞 C R) :
+    (∃ R, IsClusterTraceback W 𝒞 C R) ∧
+      ∀ R, IsClusterTraceback W 𝒞 C R → IsBinaryClusterTree 𝒞 C R ∧
+        clusterValue W 𝒞 C = ((clusterTreeWeight W R : ℝ) : WithBot ℝ) ∧
+        ∀ R', IsBinaryClusterTree 𝒞 C R' → clusterTreeWeight W R' ≤ clusterTreeWeight W R := by
+  have hne : clusterValue W 𝒞 C ≠ ⊥ := by
+    obtain ⟨R, hR⟩ := h
+    intro hb
+    have hle := hR.coe_clusterTreeWeight_le hW
+    rw [hb, le_bot_iff] at hle
+    exact WithBot.coe_ne_bot hle
+  refine ⟨exists_isClusterTraceback hne, fun R hR => ?_⟩
+  obtain ⟨hRt, hval⟩ := hR.spec hW
+  refine ⟨hRt, hval, fun R' hR' => ?_⟩
+  have hle := hR'.coe_clusterTreeWeight_le hW
+  rw [hval] at hle
+  exact_mod_cast hle
+
+/-- Every binary tree on `C` with clusters in `𝒞` whose weight is the value of `C` is a result of
+backtracking, under some rule for breaking ties, for a weight symmetric in its first two parts.
+
+At the root, the value of `C` is at least the values of the two parts of the split of the tree plus
+the weight of the split, and each subtree weighs at most the value of its root; so all these
+inequalities are equalities, and the split is optimal. -/
+theorem isClusterTraceback_of_eq (hW : ∀ A B C, W A B C = W B A C)
+    (hR : IsBinaryClusterTree 𝒞 C R)
+    (h : clusterValue W 𝒞 C = ((clusterTreeWeight W R : ℝ) : WithBot ℝ)) :
+    IsClusterTraceback W 𝒞 C R := by
+  revert h
+  induction hR with
+  | leaf x => exact fun _ => .leaf x
+  | @node A B RA RB hA hB hAB hRA hRB ihA ihB =>
+    intro h
+    have hAne := hRA.nonempty A hRA.self_mem
+    have hBne := hRB.nonempty B hRB.self_mem
+    have hcard : (A ∪ B).card ≠ 1 := by
+      rw [card_union_of_disjoint hAB]
+      have h1 := card_pos.2 hAne
+      have h2 := card_pos.2 hBne
+      omega
+    have hsd : (A ∪ B) \ A = B := union_sdiff_cancel_left hAB
+    have hmem : A ∈ astralSplits 𝒞 (A ∪ B) :=
+      mem_filter.2 ⟨hA, hAne, hRB.ssubset_union_left hAB, by rwa [hsd]⟩
+    have hw := hRA.clusterTreeWeight_node hW hRB hAB
+    have hle : clusterValue W 𝒞 A + clusterValue W 𝒞 B + ((W A B (A ∪ B)ᶜ : ℝ) : WithBot ℝ) ≤
+        clusterValue W 𝒞 (A ∪ B) := by
+      rw [clusterValue_of_card_ne_one W 𝒞 hcard]
+      have := le_sup (f := fun A' => clusterValue W 𝒞 A' + clusterValue W 𝒞 ((A ∪ B) \ A') +
+        ((W A' ((A ∪ B) \ A') (A ∪ B)ᶜ : ℝ) : WithBot ℝ)) hmem
+      simpa only [hsd] using this
+    obtain ⟨a, ha, hRAa⟩ := WithBot.coe_le_iff.1 (hRA.coe_clusterTreeWeight_le hW)
+    obtain ⟨b, hb, hRBb⟩ := WithBot.coe_le_iff.1 (hRB.coe_clusterTreeWeight_le hW)
+    rw [h, hw, ha, hb] at hle
+    have hle' : a + b + W A B (A ∪ B)ᶜ ≤
+        clusterTreeWeight W RA + clusterTreeWeight W RB + W A B (A ∪ B)ᶜ := by
+      exact_mod_cast hle
+    have haeq : clusterValue W 𝒞 A = ((clusterTreeWeight W RA : ℝ) : WithBot ℝ) := by
+      rw [ha]
+      congr 1
+      linarith
+    have hbeq : clusterValue W 𝒞 B = ((clusterTreeWeight W RB : ℝ) : WithBot ℝ) := by
+      rw [hb]
+      congr 1
+      linarith
+    have hopt : A ∈ clusterOptimalSplits W 𝒞 (A ∪ B) := mem_filter.2 ⟨hmem, by
+      rw [hsd, h, hw, haeq, hbeq, WithBot.coe_add, WithBot.coe_add]⟩
+    exact .node hopt (ihA haeq) (by rw [hsd]; exact ihB hbeq)
+
+end ClusterValue
 
 end Phylogenetics
