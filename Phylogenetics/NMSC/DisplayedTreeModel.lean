@@ -173,6 +173,16 @@ theorem mem_displayedCluster {c : N.ParentChoice} {v : V} {x : X} :
     x ∈ N.displayedCluster c v ↔ N.ReachesOff (N.deletedArcs c) v (N.leaf x) := by
   simp [displayedCluster]
 
+omit [DecidableEq X] in
+/-- The cluster of the root is all the taxa.
+
+From lean4-ectoblob (`Ectoblob/Resolving/Observations.lean`) and lean4-nanuq
+(`Nanuq/SplitsGraphs/NetworkSplits.lean`, `Nanuq/SplitSystems/GroveStructure/Splits.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem displayedCluster_root (hN : N.IsPhylogenetic) (c : N.ParentChoice) :
+    N.displayedCluster c N.root = univ :=
+  eq_univ_of_forall fun _ => mem_displayedCluster.2 ((isDeletion_deletedArcs hN c).root_reachesOff hN _)
+
 variable (N) in
 /-- The clusters of the rooted tree of a parent choice, on all the taxa. -/
 def displayedClusters [Fintype V] (c : N.ParentChoice) : Finset (Finset X) :=
@@ -196,7 +206,7 @@ theorem isHierarchy_displayedClusters [Nonempty X] (hN : N.IsPhylogenetic) (c : 
   have hdel := isDeletion_deletedArcs hN c
   refine ⟨mem_displayedClusters.2 ⟨univ_nonempty.ne_empty, N.root, ?_⟩, fun x => ?_, fun A hA => ?_,
     fun A hA B hB => ?_⟩
-  · exact eq_univ_of_forall fun x => mem_displayedCluster.2 (hdel.root_reachesOff hN _)
+  · exact displayedCluster_root hN c
   · refine mem_displayedClusters.2 ⟨(singleton_nonempty x).ne_empty, N.leaf x, ?_⟩
     ext y
     rw [mem_displayedCluster, mem_singleton]

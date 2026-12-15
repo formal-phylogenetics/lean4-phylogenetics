@@ -496,10 +496,15 @@ theorem one_sub_exp_le_sum_kingmanTransition {F : Finset (Finset X)} {P : Finset
       exact hx ▸ hF.singleton_mem hB hxB
     · exact fun h => absurd (mem_univ F) h
 
-/-- A constant assignment to a parent of inheritance one has weight one. -/
+/-- A constant assignment to a parent of inheritance one has weight one.
+
+The case of no lineage is from lean4-phylo-network (`PhyloNetwork/NMSCChain.lean`,
+`allocationWeight_const_one`), <https://github.com/formal-phylogenetics>. -/
 theorem allocationWeight_const_eq_one {R P : Type*} [Fintype R] [Fintype P] [DecidableEq P]
-    [Nonempty R] (hρ : 0 ≤ ρ) {γ : P → ℝ} {e : P} (he : γ e = 1) :
+    (hρ : 0 ≤ ρ) {γ : P → ℝ} {e : P} (he : γ e = 1) :
     allocationWeight ρ γ (fun _ : R => e) = 1 := by
+  rcases isEmpty_or_nonempty R with hR | hR
+  · simp [allocationWeight]
   rw [allocationWeight_const, he, one_mul]
   simp only [mul_one]
   exact div_self (prod_ne_zero_iff.2 fun i hi => (urn_denominator_pos hρ (mem_Ico.1 hi).1).ne')
