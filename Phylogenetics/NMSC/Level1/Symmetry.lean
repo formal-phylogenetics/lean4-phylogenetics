@@ -18,7 +18,10 @@ three lineages outside `S`.
 Kingman's coalescent, the population above the root, the addition of an independent forest, and
 products of such kernels are nice (`Phylogenetics.niceKernel_kingmanTransition`,
 `Phylogenetics.niceKernel_kingmanAbsorption`, `Phylogenetics.niceKernel_unionKernel`,
-`Phylogenetics.NiceKernel.mul`).
+`Phylogenetics.NiceKernel.mul`). The proof compares the three splits: `Phylogenetics.splitScore A G`
+is the score of the split `A | Aᶜ`, decided by a cluster of two lineages
+(`Phylogenetics.splitScore_of_two`), and the scores of the three splits of a forest sum to `1`
+(`Phylogenetics.splitScore_sum`).
 -/
 
 @[expose] public noncomputable section
@@ -127,18 +130,18 @@ theorem niceKernel_unionKernel {S : Finset (Fin 4)} {ν : Finset (Finset (Fin 4)
 
 /-- The score of the split `A | Aᶜ` of the four lineages, as `Phylogenetics.quartetScore` for the
 split `{0, 1} | {2, 3}`. -/
-private def ns_splitScore (A : Finset (Fin 4)) (G : Finset (Finset (Fin 4))) : ℝ :=
+def splitScore (A : Finset (Fin 4)) (G : Finset (Finset (Fin 4))) : ℝ :=
   if A ∈ G ∨ Aᶜ ∈ G then 1 else if ∃ C ∈ G, #C = 2 then 0 else 1 / 3
 
-private lemma ns_quartetScore_eq (G : Finset (Finset (Fin 4))) :
-    quartetScore G = ns_splitScore {0, 1} G := by
+lemma quartetScore_eq_splitScore (G : Finset (Finset (Fin 4))) :
+    quartetScore G = splitScore {0, 1} G := by
   have h : ({0, 1} : Finset (Fin 4))ᶜ = {2, 3} := by decide
-  unfold quartetScore ns_splitScore
+  unfold quartetScore splitScore
   rw [h]
 
-private lemma ns_splitScore_compl (A : Finset (Fin 4)) (G : Finset (Finset (Fin 4))) :
-    ns_splitScore Aᶜ G = ns_splitScore A G := by
-  unfold ns_splitScore
+lemma splitScore_compl (A : Finset (Fin 4)) (G : Finset (Finset (Fin 4))) :
+    splitScore Aᶜ G = splitScore A G := by
+  unfold splitScore
   simp only [compl_compl, or_comm]
 
 private lemma ns_map_compl (σ : Equiv.Perm (Fin 4)) (A : Finset (Fin 4)) :
@@ -149,20 +152,20 @@ private lemma ns_map_compl (σ : Equiv.Perm (Fin 4)) (A : Finset (Fin 4)) :
 /-- Relabelling the forest by `σ` relabels the split by `σ⁻¹`. -/
 private lemma ns_splitScore_relabel (σ : Equiv.Perm (Fin 4)) (A : Finset (Fin 4))
     (G : Finset (Finset (Fin 4))) :
-    ns_splitScore A (relabelFamily σ G) = ns_splitScore (A.map σ.symm.toEmbedding) G := by
+    splitScore A (relabelFamily σ G) = splitScore (A.map σ.symm.toEmbedding) G := by
   have h2 : (∃ C ∈ relabelFamily σ G, #C = 2) ↔ ∃ C ∈ G, #C = 2 := by
     constructor
     · rintro ⟨C, hC, h⟩
       exact ⟨C.map σ.symm.toEmbedding, mem_relabelFamily.1 hC, by rw [card_map, h]⟩
     · rintro ⟨C, hC, h⟩
       exact ⟨C.map σ.toEmbedding, map_mem_relabelFamily.2 hC, by rw [card_map, h]⟩
-  unfold ns_splitScore
+  unfold splitScore
   simp only [h2]
   simp only [mem_relabelFamily, ns_map_compl]
 
 /-- Two clusters of two of the four lineages that are nested or disjoint are equal or
 complementary. -/
-private lemma ns_laminar_two : ∀ A C : Finset (Fin 4), #A = 2 → #C = 2 →
+lemma eq_or_eq_compl_of_card_eq_two : ∀ A C : Finset (Fin 4), #A = 2 → #C = 2 →
     (A ⊆ C ∨ C ⊆ A ∨ Disjoint A C) → A = C ∨ A = Cᶜ := by
   decide
 
@@ -173,46 +176,47 @@ private lemma ns_two_cases : ∀ C : Finset (Fin 4), #C = 2 →
       (if ({0, 3} : Finset (Fin 4)) = C ∨ {0, 3} = Cᶜ then 1 else 0) = (1 : ℕ) := by
   decide
 
-private lemma ns_card_compl_two {A : Finset (Fin 4)} (hA : #A = 2) : #Aᶜ = 2 := by
+lemma card_compl_of_card_eq_two {A : Finset (Fin 4)} (hA : #A = 2) : #Aᶜ = 2 := by
   rw [card_compl, hA, Fintype.card_fin]
 
 /-- In a forest with a cluster `C` of two lineages, the score of a split is `1` if `C` is one of
 its sides and `0` otherwise. -/
-private lemma ns_splitScore_of_two {G : Finset (Finset (Fin 4))} (hG : IsForest G)
+lemma splitScore_of_two {G : Finset (Finset (Fin 4))} (hG : IsForest G)
     {C : Finset (Fin 4)} (hC : C ∈ G) (hC2 : #C = 2) {A : Finset (Fin 4)} (hA2 : #A = 2) :
-    ns_splitScore A G = if A = C ∨ A = Cᶜ then 1 else 0 := by
+    splitScore A G = if A = C ∨ A = Cᶜ then 1 else 0 := by
   have key : A ∈ G ∨ Aᶜ ∈ G ↔ A = C ∨ A = Cᶜ := by
     constructor
     · rintro (h | h)
-      · exact ns_laminar_two A C hA2 hC2 (hG.2 A h C hC)
-      · rcases ns_laminar_two Aᶜ C (ns_card_compl_two hA2) hC2 (hG.2 _ h C hC) with h' | h'
+      · exact eq_or_eq_compl_of_card_eq_two A C hA2 hC2 (hG.2 A h C hC)
+      · rcases eq_or_eq_compl_of_card_eq_two Aᶜ C (card_compl_of_card_eq_two hA2) hC2
+          (hG.2 _ h C hC) with h' | h'
         · exact Or.inr (by rw [← h', compl_compl])
         · exact Or.inl (compl_injective h')
     · rintro (rfl | rfl)
       · exact Or.inl hC
       · exact Or.inr (by rwa [compl_compl])
-  unfold ns_splitScore
+  unfold splitScore
   by_cases h : A = C ∨ A = Cᶜ
   · rw [ite_eq_left (key.2 h), ite_eq_left h]
   · rw [ite_eq_right (mt key.1 h), ite_eq_right h, ite_eq_left ⟨C, hC, hC2⟩]
 
 /-- On a forest, the scores of the three splits sum to `1`. -/
-private lemma ns_splitScore_sum {G : Finset (Finset (Fin 4))} (hG : IsForest G) :
-    ns_splitScore {0, 1} G + ns_splitScore {0, 2} G + ns_splitScore {0, 3} G = 1 := by
+lemma splitScore_sum {G : Finset (Finset (Fin 4))} (hG : IsForest G) :
+    splitScore {0, 1} G + splitScore {0, 2} G + splitScore {0, 3} G = 1 := by
   by_cases h : ∃ C ∈ G, #C = 2
   · obtain ⟨C, hC, hC2⟩ := h
-    rw [ns_splitScore_of_two hG hC hC2 (by decide), ns_splitScore_of_two hG hC hC2 (by decide),
-      ns_splitScore_of_two hG hC hC2 (by decide)]
+    rw [splitScore_of_two hG hC hC2 (by decide), splitScore_of_two hG hC hC2 (by decide),
+      splitScore_of_two hG hC hC2 (by decide)]
     have := congrArg (Nat.cast : ℕ → ℝ) (ns_two_cases C hC2)
     push_cast at this
     exact this
-  · have hs : ∀ A : Finset (Fin 4), #A = 2 → ns_splitScore A G = 1 / 3 := by
+  · have hs : ∀ A : Finset (Fin 4), #A = 2 → splitScore A G = 1 / 3 := by
       intro A hA
       have hA' : ¬(A ∈ G ∨ Aᶜ ∈ G) := by
         rintro (h' | h')
         · exact h ⟨_, h', hA⟩
-        · exact h ⟨_, h', ns_card_compl_two hA⟩
-      unfold ns_splitScore
+        · exact h ⟨_, h', card_compl_of_card_eq_two hA⟩
+      unfold splitScore
       rw [ite_eq_right hA', ite_eq_right h]
     rw [hs _ (by decide), hs _ (by decide), hs _ (by decide)]
     norm_num
@@ -307,9 +311,9 @@ private lemma ns_expect_relabel {S : Finset (Fin 4)}
     {Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ} (hΦ : NiceKernel S Φ)
     {F : Finset (Finset (Fin 4))} (σ : Equiv.Perm (Fin 4)) (hσS : ∀ l ∈ S, σ l = l)
     (hσF : relabelFamily σ F = F) (A : Finset (Fin 4)) :
-    ∑ G, Φ F G * ns_splitScore (A.map σ.symm.toEmbedding) G =
-      ∑ G, Φ F G * ns_splitScore A G := by
-  rw [← Equiv.sum_comp (relabelFamilyEquiv σ) (fun G => Φ F G * ns_splitScore A G)]
+    ∑ G, Φ F G * splitScore (A.map σ.symm.toEmbedding) G =
+      ∑ G, Φ F G * splitScore A G := by
+  rw [← Equiv.sum_comp (relabelFamilyEquiv σ) (fun G => Φ F G * splitScore A G)]
   refine Finset.sum_congr rfl fun G _ => ?_
   have h := hΦ.relabel σ hσS F G
   rw [hσF] at h
@@ -330,8 +334,9 @@ theorem NiceKernel.score {S : Finset (Fin 4)}
     obtain ⟨C, hC, hC2⟩ := h2
     have hval : ∀ G, IsGoodForest G → F ⊆ G → quartetScore G = quartetScore F := by
       intro G hG hFG
-      rw [ns_quartetScore_eq, ns_quartetScore_eq, ns_splitScore_of_two hG.1 (hFG hC) hC2
-        (by decide), ns_splitScore_of_two hF.1 hC hC2 (by decide)]
+      rw [quartetScore_eq_splitScore, quartetScore_eq_splitScore,
+          splitScore_of_two hG.1 (hFG hC) hC2
+        (by decide), splitScore_of_two hF.1 hC hC2 (by decide)]
     calc ∑ G, Φ F G * quartetScore G = ∑ G, Φ F G * quartetScore F := by
           refine Finset.sum_congr rfl fun G _ => ?_
           by_cases hG : Φ F G = 0
@@ -352,7 +357,7 @@ theorem NiceKernel.score {S : Finset (Fin 4)}
         · exact h2 ⟨_, h, by decide⟩
       unfold quartetScore
       rw [ite_eq_right h0123, ite_eq_right h2]
-    set E : Finset (Fin 4) → ℝ := fun A => ∑ G, Φ F G * ns_splitScore A G with hEdef
+    set E : Finset (Fin 4) → ℝ := fun A => ∑ G, Φ F G * splitScore A G with hEdef
     have hE : ∀ i ∈ lineages F, ∀ j ∈ lineages F, ∀ A,
         E (A.map (Equiv.swap i j).toEmbedding) = E A := by
       intro i hi j hj A
@@ -361,7 +366,7 @@ theorem NiceKernel.score {S : Finset (Fin 4)}
           (fun h => disjoint_left.1 hFS (h ▸ hj) hl)
       have := ns_expect_relabel hΦ (Equiv.swap i j) hσS (ns_relabel_swap h1 hi hj) A
       rwa [Equiv.symm_swap] at this
-    have hc : ∀ A, E Aᶜ = E A := fun A => by simp only [hEdef, ns_splitScore_compl]
+    have hc : ∀ A, E Aᶜ = E A := fun A => by simp only [hEdef, splitScore_compl]
     obtain ⟨h02, h03⟩ := ns_chain E h3 hE hc
     have hsum : E {0, 1} + E {0, 2} + E {0, 3} = 1 := by
       simp only [hEdef, ← Finset.sum_add_distrib, ← mul_add]
@@ -369,9 +374,9 @@ theorem NiceKernel.score {S : Finset (Fin 4)}
       refine Finset.sum_congr rfl fun G _ => ?_
       by_cases hG : Φ F G = 0
       · rw [hG, zero_mul]
-      · rw [ns_splitScore_sum (hΦ.support F hF hFS G hG).1.1, mul_one]
+      · rw [splitScore_sum (hΦ.support F hF hFS G hG).1.1, mul_one]
     have h01 : E {0, 1} = 1 / 3 := by linarith
     rw [hF3, ← h01]
-    simp only [hEdef, ns_quartetScore_eq]
+    simp only [hEdef, quartetScore_eq_splitScore]
 
 end Phylogenetics

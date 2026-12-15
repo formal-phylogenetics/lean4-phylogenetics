@@ -9,7 +9,9 @@ Dropping lineages commutes with the network multispecies coalescent: the forest 
 lineages is distributed as the coalescent of that subset (`Phylogenetics.Net.forestDist_restrict`),
 and so is the gene tree (`Phylogenetics.Net.geneTreeDist_restrict`). The subset is given by an
 embedding `e : L' ↪ L` of lineage types, and a forest on `L` restricts to `L'` by keeping the
-nonempty traces of its clusters (`Phylogenetics.restrictForest`).
+nonempty traces of its clusters (`Phylogenetics.restrictForest`); `Phylogenetics.pushRestrict e μ`
+is the pushforward of a distribution `μ` of forests on `L` under the restriction
+(`Phylogenetics.Net.pushRestrict_forestDist`).
 
 This is the consistency of Kingman's coalescent (`Phylogenetics.kingmanTransition_lump`,
 `Phylogenetics.kingmanAbsorption_lump`), carried through the network: a union of
@@ -32,14 +34,14 @@ variable {X : Type u} [DecidableEq X] {L : Type*} [Fintype L] [DecidableEq L] {L
 /-! ### Pushing distributions forward along the restriction -/
 
 /-- The pushforward of a distribution on forests on `L` along the restriction to `L'`. -/
-private def nr_push (e : L' ↪ L) (μ : Finset (Finset L) → ℝ) (G' : Finset (Finset L')) : ℝ :=
+def pushRestrict (e : L' ↪ L) (μ : Finset (Finset L) → ℝ) (G' : Finset (Finset L')) : ℝ :=
   ∑ G, if restrictForest e G = G' then μ G else 0
 
 /-- Change of variables along the restriction. -/
 private theorem nr_sum_mul_push (e : L' ↪ L) (μ : Finset (Finset L) → ℝ)
     (f : Finset (Finset L') → ℝ) :
-    ∑ F, μ F * f (restrictForest e F) = ∑ F', nr_push e μ F' * f F' := by
-  simp only [nr_push, sum_mul, ite_mul, zero_mul]
+    ∑ F, μ F * f (restrictForest e F) = ∑ F', pushRestrict e μ F' * f F' := by
+  simp only [pushRestrict, sum_mul, ite_mul, zero_mul]
   rw [sum_comm]
   refine sum_congr rfl fun F _ => ?_
   rw [sum_ite_eq]
@@ -50,15 +52,15 @@ the pushforward of `μ ᵥ* K` is `(pushforward of μ) ᵥ* K'`. -/
 private theorem nr_push_vecMul (e : L' ↪ L) {μ : Finset (Finset L) → ℝ}
     {K : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ}
     {K' : Matrix (Finset (Finset L')) (Finset (Finset L')) ℝ}
-    (h : ∀ F, μ F ≠ 0 → ∀ G', nr_push e (K F) G' = K' (restrictForest e F) G') :
-    nr_push e (μ ᵥ* K) = nr_push e μ ᵥ* K' := by
+    (h : ∀ F, μ F ≠ 0 → ∀ G', pushRestrict e (K F) G' = K' (restrictForest e F) G') :
+    pushRestrict e (μ ᵥ* K) = pushRestrict e μ ᵥ* K' := by
   funext G'
-  have h1 : nr_push e (μ ᵥ* K) G' = ∑ F, μ F * nr_push e (K F) G' := by
-    simp only [nr_push, vecMul, dotProduct, mul_sum, mul_ite, mul_zero]
+  have h1 : pushRestrict e (μ ᵥ* K) G' = ∑ F, μ F * pushRestrict e (K F) G' := by
+    simp only [pushRestrict, vecMul, dotProduct, mul_sum, mul_ite, mul_zero]
     rw [sum_comm]
     refine sum_congr rfl fun G _ => ?_
     split_ifs <;> simp
-  have h2 : ∀ F, μ F * nr_push e (K F) G' = μ F * K' (restrictForest e F) G' := by
+  have h2 : ∀ F, μ F * pushRestrict e (K F) G' = μ F * K' (restrictForest e F) G' := by
     intro F
     by_cases hF : μ F = 0
     · rw [hF, zero_mul, zero_mul]
@@ -66,18 +68,18 @@ private theorem nr_push_vecMul (e : L' ↪ L) {μ : Finset (Finset L) → ℝ}
   rw [h1, sum_congr rfl fun F _ => h2 F, nr_sum_mul_push e μ fun F' => K' F' G']
   rfl
 
-private theorem nr_push_kT (e : L' ↪ L) {μ : Finset (Finset L) → ℝ}
+theorem pushRestrict_vecMul_kingmanTransition (e : L' ↪ L) {μ : Finset (Finset L) → ℝ}
     (hμ : ∀ F, μ F ≠ 0 → IsForest F) (t : ℝ) :
-    nr_push e (μ ᵥ* kingmanTransition t) = nr_push e μ ᵥ* kingmanTransition t :=
+    pushRestrict e (μ ᵥ* kingmanTransition t) = pushRestrict e μ ᵥ* kingmanTransition t :=
   nr_push_vecMul e fun F hF G' => kingmanTransition_lump (hμ F hF) e t G'
 
 private theorem nr_push_unionKernel (e : L' ↪ L) (ν : Finset (Finset L) → ℝ)
     (F : Finset (Finset L)) (G' : Finset (Finset L')) :
-    nr_push e (unionKernel ν F) G' =
-      unionKernel (nr_push e ν) (restrictForest e F) G' := by
-  have h1 : nr_push e (unionKernel ν F) G' = ∑ E, ν E *
+    pushRestrict e (unionKernel ν F) G' =
+      unionKernel (pushRestrict e ν) (restrictForest e F) G' := by
+  have h1 : pushRestrict e (unionKernel ν F) G' = ∑ E, ν E *
       (if restrictForest e F ∪ restrictForest e E = G' then 1 else 0) := by
-    simp only [nr_push, unionKernel]
+    simp only [pushRestrict, unionKernel]
     have h : ∀ G, (if restrictForest e G = G' then
         ∑ E, (if F ∪ E = G then ν E else 0) else 0) =
         ∑ E, if F ∪ E = G then (if restrictForest e G = G' then ν E else 0) else 0 := by
@@ -93,14 +95,14 @@ private theorem nr_push_unionKernel (e : L' ↪ L) (ν : Finset (Finset L) → �
   simp only [unionKernel, mul_ite, mul_one, mul_zero]
 
 private theorem nr_push_forestUnion (e : L' ↪ L) (μ ν : Finset (Finset L) → ℝ) :
-    nr_push e (forestUnion μ ν) = forestUnion (nr_push e μ) (nr_push e ν) := by
+    pushRestrict e (forestUnion μ ν) = forestUnion (pushRestrict e μ) (pushRestrict e ν) := by
   rw [forestUnion_eq_vecMul, forestUnion_eq_vecMul]
   exact nr_push_vecMul e fun F _ G' => nr_push_unionKernel e ν F G'
 
 private theorem nr_push_sum (e : L' ↪ L) {ι : Type*} (P : Finset ι) (c : ι → ℝ)
     (φ : ι → Finset (Finset L) → ℝ) (G' : Finset (Finset L')) :
-    nr_push e (fun G => ∑ A ∈ P, c A * φ A G) G' = ∑ A ∈ P, c A * nr_push e (φ A) G' := by
-  simp only [nr_push, mul_sum, mul_ite, mul_zero]
+    pushRestrict e (fun G => ∑ A ∈ P, c A * φ A G) G' = ∑ A ∈ P, c A * pushRestrict e (φ A) G' := by
+  simp only [pushRestrict, mul_sum, mul_ite, mul_zero]
   rw [sum_comm]
   refine sum_congr rfl fun G _ => ?_
   split_ifs <;> simp
@@ -323,20 +325,16 @@ private theorem nr_T_disjoint (s : L → X) {l₁ l₂ : List X} (h : (l₁ ++ l
   simp only [nr_T, mem_filter, mem_univ, true_and] at hx₁ hx₂
   exact (List.nodup_append.1 h).2.2 _ hx₁ _ hx₂ rfl
 
-private theorem nr_lineages_sampledAt (s : L → X) (x : X) :
-    lineages (sampledAt s x) = univ.filter fun l => s l = x :=
-  lineages_image_singleton _
-
 /-- The lineages sampled from two distinct taxa are disjoint. -/
 theorem disjoint_lineages_sampledAt (s : L → X) {a b : X} (hab : a ≠ b) :
     Disjoint (lineages (sampledAt s a)) (lineages (sampledAt s b)) := by
-  rw [nr_lineages_sampledAt, nr_lineages_sampledAt, disjoint_left]
+  rw [lineages_sampledAt, lineages_sampledAt, disjoint_left]
   intro l hla hlb
   exact hab ((mem_filter.1 hla).2.symm.trans (mem_filter.1 hlb).2)
 
 private theorem nr_sampledAt_subset (s : L → X) {a : X} {l : List X} (ha : a ∈ l) :
     lineages (sampledAt s a) ⊆ nr_T s l := by
-  rw [nr_lineages_sampledAt]
+  rw [lineages_sampledAt]
   intro m hm
   simp only [nr_T, mem_filter, mem_univ, true_and] at hm ⊢
   rw [hm]
@@ -413,9 +411,9 @@ private theorem nr_restrict_sampledAt (e : L' ↪ L) (s : L → X) (x : X) :
     simp [nr_tr, e.injective.eq_iff]
 
 private theorem nr_push_leaf (s : L → X) (e : L' ↪ L) (x : X) :
-    nr_push e ((Net.leaf x).forestDist s) = (Net.leaf x).forestDist (s ∘ e) := by
+    pushRestrict e ((Net.leaf x).forestDist s) = (Net.leaf x).forestDist (s ∘ e) := by
   funext G'
-  simp only [nr_push, Net.forestDist]
+  simp only [pushRestrict, Net.forestDist]
   rw [Fintype.sum_eq_single (sampledAt s x) fun G hG => by simp [hG], nr_restrict_sampledAt]
   by_cases h : G' = sampledAt (s ∘ e) x
   · simp [h]
@@ -439,17 +437,17 @@ private theorem nr_forestDist_cycle (s : L → X) (γ : ℝ) (S₁ S₂ : Side X
 private theorem nr_push_C (s : L → X) (e : L' ↪ L) (γ : ℝ) (S₁ S₂ : Side X)
     {T₁ T₂ : Finset L}
     (hS₁ : ∀ H, IsGoodForest H → Disjoint (lineages H) T₁ →
-      nr_push e (S₁.forestDist s H) = S₁.forestDist (s ∘ e) (restrictForest e H))
+      pushRestrict e (S₁.forestDist s H) = S₁.forestDist (s ∘ e) (restrictForest e H))
     (hS₂ : ∀ H, IsGoodForest H → Disjoint (lineages H) T₂ →
-      nr_push e (S₂.forestDist s H) = S₂.forestDist (s ∘ e) (restrictForest e H))
+      pushRestrict e (S₂.forestDist s H) = S₂.forestDist (s ∘ e) (restrictForest e H))
     {F : Finset (Finset L)} {T : Finset L} (hF : IsGoodForest F ∧ lineages F ⊆ T)
     (h₁ : Disjoint T T₁) (h₂ : Disjoint T T₂) (G' : Finset (Finset L')) :
-    nr_push e (nr_C s γ S₁ S₂ F) G' = nr_C (s ∘ e) γ S₁ S₂ (restrictForest e F) G' := by
+    pushRestrict e (nr_C s γ S₁ S₂ F) G' = nr_C (s ∘ e) γ S₁ S₂ (restrictForest e F) G' := by
   have hsub : ∀ A, lineages (forestBelow F A) ⊆ T :=
     fun A => (lineages_mono (filter_subset _ _)).trans hF.2
-  calc nr_push e (nr_C s γ S₁ S₂ F) G'
+  calc pushRestrict e (nr_C s γ S₁ S₂ F) G'
       = ∑ A ∈ (roots F).powerset, γ ^ #A * (1 - γ) ^ #(roots F \ A) *
-          nr_push e (forestUnion (S₁.forestDist s (forestBelow F A))
+          pushRestrict e (forestUnion (S₁.forestDist s (forestBelow F A))
             (S₂.forestDist s (forestBelow F (roots F \ A)))) G' :=
         nr_push_sum e _ (fun A => γ ^ #A * (1 - γ) ^ #(roots F \ A))
           (fun A => forestUnion (S₁.forestDist s (forestBelow F A))
@@ -466,15 +464,17 @@ private theorem nr_push_C (s : L → X) (e : L' ↪ L) (γ : ℝ) (S₁ S₂ : S
 
 mutual
 private theorem nr_net (s : L → X) (e : L' ↪ L) :
-    ∀ N : Net X, N.leaves.Nodup → nr_push e (N.forestDist s) = N.forestDist (s ∘ e)
+    ∀ N : Net X, N.leaves.Nodup → pushRestrict e (N.forestDist s) = N.forestDist (s ∘ e)
   | .leaf x, _ => nr_push_leaf s e x
   | .tree ℓ₁ N₁ ℓ₂ N₂, h => by
       have h' : (N₁.leaves ++ N₂.leaves).Nodup := h
       have h₁ := (List.nodup_append.1 h').1
       have h₂ := (List.nodup_append.1 h').2.1
       simp only [Net.forestDist]
-      rw [nr_push_forestUnion, nr_push_kT e (fun F hF => (nr_supp_net s N₁ h₁ F hF).1.1),
-        nr_push_kT e (fun F hF => (nr_supp_net s N₂ h₂ F hF).1.1), nr_net s e N₁ h₁,
+      rw [nr_push_forestUnion,
+          pushRestrict_vecMul_kingmanTransition e (fun F hF => (nr_supp_net s N₁ h₁ F hF).1.1),
+        pushRestrict_vecMul_kingmanTransition e (fun F hF => (nr_supp_net s N₂ h₂ F hF).1.1),
+            nr_net s e N₁ h₁,
         nr_net s e N₂ h₂]
   | .cycle γ S₁ S₂ ℓ N, h => by
       have h' : (S₁.leaves ++ S₂.leaves ++ N.leaves).Nodup := h
@@ -489,12 +489,13 @@ private theorem nr_net (s : L → X) (e : L' ↪ L) :
           nr_push_C s e γ S₁ S₂ (fun H hH hHd => nr_side s e S₁ hS₁ H hH hHd)
             (fun H hH hHd => nr_side s e S₂ hS₂ H hH hHd)
             (nr_supp_kT (nr_supp_net s N hN) ℓ F hF) hd.1.symm hd.2.symm G',
-        nr_push_kT e (fun F hF => (nr_supp_net s N hN F hF).1.1), nr_net s e N hN]
+        pushRestrict_vecMul_kingmanTransition e (fun F hF => (nr_supp_net s N hN F hF).1.1),
+            nr_net s e N hN]
 
 private theorem nr_side (s : L → X) (e : L' ↪ L) :
     ∀ S : Side X, S.leaves.Nodup → ∀ F, IsGoodForest F →
       Disjoint (lineages F) (nr_T s S.leaves) →
-      nr_push e (S.forestDist s F) = S.forestDist (s ∘ e) (restrictForest e F)
+      pushRestrict e (S.forestDist s F) = S.forestDist (s ∘ e) (restrictForest e F)
   | .hyb ℓ, _, F, hF, _ => by
       funext G'
       simp only [Side.forestDist]
@@ -510,10 +511,23 @@ private theorem nr_side (s : L → X) (e : L' ↪ L) :
           rw [disjoint_union_left]
           exact ⟨hFd'.1, (nr_T_disjoint s h').symm⟩)
       simp only [Side.forestDist]
-      rw [nr_push_kT e (fun G hG => (hsupp G hG).1.1), nr_push_forestUnion,
-        nr_side s e S hS F hF hFd'.2, nr_push_kT e (fun G hG => (nr_supp_net s N hN G hG).1.1),
+      rw [pushRestrict_vecMul_kingmanTransition e (fun G hG => (hsupp G hG).1.1),
+          nr_push_forestUnion,
+        nr_side s e S hS F hF hFd'.2,
+            pushRestrict_vecMul_kingmanTransition e (fun G hG => (nr_supp_net s N hN G hG).1.1),
         nr_net s e N hN]
 end
+
+/-- The pushforward along the restriction to `L'` of the forest at the root of `N` is the forest of
+the lineages of `L'`. -/
+theorem Net.pushRestrict_forestDist (N : Net X) (hN : N.leaves.Nodup) (s : L → X) (e : L' ↪ L) :
+    pushRestrict e (N.forestDist s) = N.forestDist (s ∘ e) :=
+  nr_net s e N hN
+
+/-- The forest at the root of a network with distinct leaf labels is a good forest. -/
+theorem Net.isGoodForest_of_forestDist_ne_zero (N : Net X) (hN : N.leaves.Nodup) (s : L → X)
+    {G : Finset (Finset L)} (hG : N.forestDist s G ≠ 0) : IsGoodForest G :=
+  (nr_supp_net s N hN G hG).1
 
 /-- **Sampling consistency.** The forest at the root of `N` formed by the lineages of `L'`
 (sampled through `s ∘ e`) is distributed as the restriction of the forest formed by the lineages

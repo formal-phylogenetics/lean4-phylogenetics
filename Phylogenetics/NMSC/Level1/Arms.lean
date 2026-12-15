@@ -21,6 +21,12 @@ it.
 The arm processes: `Phylogenetics.armDist μ₀ nodes`, where `μ₀` is the distribution of the forest
 entering the lowest node from below and `nodes`, listed from the bottom, gives for each node the
 distribution of the forest that joins there and the length of the edge above the node.
+`Phylogenetics.armByHeight f e n` is the same process indexed by the heights of the nodes, with
+the edge lengths `Phylogenetics.leftArmLength` and `Phylogenetics.rightArmLength`
+(`Phylogenetics.leftArm_eq_armByHeight`, `Phylogenetics.rightArm_eq_armByHeight`).
+`Phylogenetics.expectedScore μ` is the expected score of a random forest with distribution `μ`, and
+`Phylogenetics.pairScore C` the score of a forest whose only cluster of two lineages is `C` or its
+complement.
 
 ## Proof
 
@@ -33,6 +39,11 @@ If three lineages enter one arm, the process after the node of the third one is 
 otherwise each arm carries at most two lineages to the top node. Either way the expected score is
 `e^{-t}/3 + (1 - e^{-t}) s`, where `t = pathLen W a₂ a₃` and `s` is `1` if the two lowest lineages
 form `{0, 1}` or `{2, 3}` and `0` otherwise; this is `pathCF`.
+
+## Sources
+
+`Phylogenetics.expectedScore` has the name of lean4-camus (`Camus/External/NMSC/Pairs.lean`),
+<https://github.com/formal-phylogenetics>.
 -/
 
 @[expose] public noncomputable section
@@ -76,9 +87,10 @@ def rightArm (d q : ℕ) (W : ℕ → ℝ) (tR : ℝ) (pos : Fin 4 → ℕ) : Fi
 /-- An arm whose node at height `h` receives the lineages `l` with `f l = h`, and whose edge above
 height `h` has length `e h`: the distribution of the forest at the top of the edge above height
 `n - 1` (the empty forest for `n = 0`). -/
-private def na_arm (f : Fin 4 → ℕ) (e : ℕ → ℝ) : ℕ → Finset (Finset (Fin 4)) → ℝ
+def armByHeight (f : Fin 4 → ℕ) (e : ℕ → ℝ) : ℕ → Finset (Finset (Fin 4)) → ℝ
   | 0 => Pi.single ∅ 1
-  | n + 1 => forestUnion (na_arm f e n) (Pi.single (posForest f n) 1) ᵥ* kingmanTransition (e n)
+  | n + 1 =>
+    forestUnion (armByHeight f e n) (Pi.single (posForest f n) 1) ᵥ* kingmanTransition (e n)
 
 /-- The kernel of the node at height `h` and of the edge above it. -/
 private def na_step (f : Fin 4 → ℕ) (e : ℕ → ℝ) (h : ℕ) :
@@ -92,11 +104,11 @@ private def na_seg (f : Fin 4 → ℕ) (e : ℕ → ℝ) (m : ℕ) :
   | k + 1 => na_seg f e m k * na_step f e (m + k)
 
 /-- The edge lengths of the left arm, by height. -/
-private def na_eL (p : ℕ) (W : ℕ → ℝ) (tL : ℝ) (h : ℕ) : ℝ := if h = p then tL else W h
+def leftArmLength (p : ℕ) (W : ℕ → ℝ) (tL : ℝ) (h : ℕ) : ℝ := if h = p then tL else W h
 
 /-- The edge lengths of the right arm, by height (the node at height `h` is at position
 `d - h`). -/
-private def na_eR (d q : ℕ) (W : ℕ → ℝ) (tR : ℝ) (h : ℕ) : ℝ :=
+def rightArmLength (d q : ℕ) (W : ℕ → ℝ) (tR : ℝ) (h : ℕ) : ℝ :=
   if h = q then tR else W (d - h - 1)
 
 private theorem na_armDist_append (μ₀ : Finset (Finset (Fin 4)) → ℝ)
@@ -105,21 +117,21 @@ private theorem na_armDist_append (μ₀ : Finset (Finset (Fin 4)) → ℝ)
   simp only [armDist, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
 private theorem na_arm_one_step (f : Fin 4 → ℕ) (e : ℕ → ℝ) :
-    na_arm f e 1 = Pi.single (posForest f 0) 1 ᵥ* kingmanTransition (e 0) := by
+    armByHeight f e 1 = Pi.single (posForest f 0) 1 ᵥ* kingmanTransition (e 0) := by
   show forestUnion (Pi.single ∅ 1) _ ᵥ* _ = _
   rw [forestUnion_single_single, empty_union]
 
 /-- The left arm, node by node. -/
-private theorem na_leftArm_eq (p : ℕ) (W : ℕ → ℝ) (tL : ℝ) (pos : Fin 4 → ℕ) :
-    leftArm p W tL pos = na_arm pos (na_eL p W tL) (p + 1) := by
+theorem leftArm_eq_armByHeight (p : ℕ) (W : ℕ → ℝ) (tL : ℝ) (pos : Fin 4 → ℕ) :
+    leftArm p W tL pos = armByHeight pos (leftArmLength p W tL) (p + 1) := by
   have key : ∀ k, armDist (Pi.single (posForest pos 0) 1 ᵥ*
       kingmanTransition (if p = 0 then tL else W 0)) ((List.range k).map fun i =>
         (Pi.single (posForest pos (i + 1)) 1, if i + 1 = p then tL else W (i + 1))) =
-      na_arm pos (na_eL p W tL) (k + 1) := by
+      armByHeight pos (leftArmLength p W tL) (k + 1) := by
     intro k
     induction k with
     | zero =>
-      rw [na_arm_one_step, na_eL]
+      rw [na_arm_one_step, leftArmLength]
       simp only [List.range_zero, List.map_nil, armDist, List.foldl_nil]
       rcases Nat.eq_zero_or_pos p with rfl | hp
       · simp
@@ -130,9 +142,9 @@ private theorem na_leftArm_eq (p : ℕ) (W : ℕ → ℝ) (tL : ℝ) (pos : Fin 
   exact key p
 
 /-- The right arm, node by node, by height: the node at height `h` is at position `d - h`. -/
-private theorem na_rightArm_eq {d q : ℕ} (W : ℕ → ℝ) (tR : ℝ) {pos : Fin 4 → ℕ}
+theorem rightArm_eq_armByHeight {d q : ℕ} (W : ℕ → ℝ) (tR : ℝ) {pos : Fin 4 → ℕ}
     (hle : ∀ l, pos l ≤ d) (hqd : q < d) :
-    rightArm d q W tR pos = na_arm (fun l => d - pos l) (na_eR d q W tR) (q + 1) := by
+    rightArm d q W tR pos = armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (q + 1) := by
   have hpf : ∀ h ≤ d, posForest pos (d - h) = posForest (fun l => d - pos l) h := by
     intro h hh
     unfold posForest
@@ -145,11 +157,11 @@ private theorem na_rightArm_eq {d q : ℕ} (W : ℕ → ℝ) (tR : ℝ) {pos : F
       kingmanTransition (if q = 0 then tR else W (d - 1))) ((List.range k).map fun i =>
         (Pi.single (posForest pos (d - (i + 1))) 1,
           if i + 1 = q then tR else W (d - (i + 1) - 1))) =
-      na_arm (fun l => d - pos l) (na_eR d q W tR) (k + 1) := by
+      armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (k + 1) := by
     intro k hk
     induction k with
     | zero =>
-      rw [na_arm_one_step, na_eR, ← hpf 0 (Nat.zero_le _), Nat.sub_zero]
+      rw [na_arm_one_step, rightArmLength, ← hpf 0 (Nat.zero_le _), Nat.sub_zero]
       simp only [List.range_zero, List.map_nil, armDist, List.foldl_nil]
       rcases Nat.eq_zero_or_pos q with rfl | hq
       · simp
@@ -162,7 +174,7 @@ private theorem na_rightArm_eq {d q : ℕ} (W : ℕ → ℝ) (tR : ℝ) {pos : F
 
 /-! ### Small facts about forests and kernels -/
 
-private theorem na_single_vecMul_apply (F : Finset (Finset (Fin 4)))
+theorem single_one_vecMul_apply (F : Finset (Finset (Fin 4)))
     (Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ)
     (G : Finset (Finset (Fin 4))) :
     (Pi.single F 1 ᵥ* Φ) G = Φ F G := by
@@ -173,37 +185,22 @@ private theorem na_kingmanTransition_zero :
     (kingmanTransition 0 : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ) = 1 := by
   rw [kingmanTransition_zero]
 
-/-- The forest of the singletons of a set of lineages. -/
-private abbrev na_sing (T : Finset (Fin 4)) : Finset (Finset (Fin 4)) := T.image fun l => {l}
-
-private theorem na_roots_sing (T : Finset (Fin 4)) : roots (na_sing T) = na_sing T := by
-  refine subset_antisymm (roots_subset _) fun A hA =>
-    mem_roots.2 ⟨hA, fun B hB hAB => ?_⟩
-  obtain ⟨l, -, rfl⟩ := mem_image.1 hA
-  obtain ⟨m, -, rfl⟩ := mem_image.1 hB
-  rw [singleton_subset_singleton.1 hAB]
-
 private theorem na_sing_union (T T' : Finset (Fin 4)) :
-    na_sing T ∪ na_sing T' = na_sing (T ∪ T') :=
+    singletonsOf T ∪ singletonsOf T' = singletonsOf (T ∪ T') :=
   (image_union _ _).symm
 
-private theorem na_sing_pair (i j : Fin 4) : na_sing {i, j} = {{i}, {j}} := by
-  simp only [na_sing, image_insert, image_singleton]
-
-private theorem na_card_mem_sing {T : Finset (Fin 4)} {D : Finset (Fin 4)} (hD : D ∈ na_sing T) :
-    #D = 1 := by
-  obtain ⟨l, -, rfl⟩ := mem_image.1 hD
-  exact card_singleton l
+private theorem na_sing_pair (i j : Fin 4) : singletonsOf {i, j} = {{i}, {j}} := by
+  simp only [singletonsOf, image_insert, image_singleton]
 
 /-- A good forest with at most one root does not change. -/
 private theorem na_vecMul_K_sing {T : Finset (Fin 4)} (hT : #T ≤ 1) (t : ℝ) :
-    Pi.single (na_sing T) 1 ᵥ* kingmanTransition t = Pi.single (na_sing T) 1 := by
+    Pi.single (singletonsOf T) 1 ᵥ* kingmanTransition t = Pi.single (singletonsOf T) 1 := by
   refine single_vecMul_kingmanTransition (isGoodForest_singletons T).1 ?_ t
-  rw [na_roots_sing]
+  rw [roots_singletonsOf]
   exact card_image_le.trans hT
 
 private theorem na_posForest_eq_sing (f : Fin 4 → ℕ) (h : ℕ) :
-    posForest f h = na_sing (univ.filter fun l => f l = h) := rfl
+    posForest f h = singletonsOf (univ.filter fun l => f l = h) := rfl
 
 private theorem na_posForest_eq_empty {f : Fin 4 → ℕ} {h : ℕ} (hf : ∀ l, f l ≠ h) :
     posForest f h = ∅ := by
@@ -212,7 +209,7 @@ private theorem na_posForest_eq_empty {f : Fin 4 → ℕ} {h : ℕ} (hf : ∀ l,
   exact fun l _ => hf l
 
 private theorem na_posForest_eq_single {f : Fin 4 → ℕ} {i : Fin 4} (hf : ∀ l, f l = f i → l = i) :
-    posForest f (f i) = na_sing {i} := by
+    posForest f (f i) = singletonsOf {i} := by
   rw [na_posForest_eq_sing]
   congr 1
   ext l
@@ -229,12 +226,12 @@ private theorem na_isGood_merge {F : Finset (Finset (Fin 4))} (hF : IsGoodForest
 /-! ### Arms, node by node: the recursions -/
 
 private theorem na_arm_succ (f : Fin 4 → ℕ) (e : ℕ → ℝ) (n : ℕ) :
-    na_arm f e (n + 1) = na_arm f e n ᵥ* na_step f e n := by
+    armByHeight f e (n + 1) = armByHeight f e n ᵥ* na_step f e n := by
   rw [na_step, ← vecMul_vecMul, ← forestUnion_eq_vecMul]
   rfl
 
 private theorem na_arm_add (f : Fin 4 → ℕ) (e : ℕ → ℝ) (m k : ℕ) :
-    na_arm f e (m + k) = na_arm f e m ᵥ* na_seg f e m k := by
+    armByHeight f e (m + k) = armByHeight f e m ᵥ* na_seg f e m k := by
   induction k with
   | zero => rw [Nat.add_zero, na_seg, vecMul_one]
   | succ k ih => rw [← Nat.add_assoc, na_arm_succ, ih, na_seg, vecMul_vecMul]
@@ -242,7 +239,7 @@ private theorem na_arm_add (f : Fin 4 → ℕ) (e : ℕ → ℝ) (m k : ℕ) :
 /-- Where no lineage enters, the arm is one edge (Kingman's coalescent for the total length). -/
 private theorem na_arm_noentry (f : Fin 4 → ℕ) (e : ℕ → ℝ) {m n : ℕ} (hmn : m ≤ n)
     (hf : ∀ l, f l < n → f l < m) :
-    na_arm f e n = na_arm f e m ᵥ* kingmanTransition (∑ h ∈ Ico m n, e h) := by
+    armByHeight f e n = armByHeight f e m ᵥ* kingmanTransition (∑ h ∈ Ico m n, e h) := by
   induction n, hmn using Nat.le_induction with
   | base => rw [Ico_self, sum_empty, na_kingmanTransition_zero, vecMul_one]
   | succ n hmn ih =>
@@ -250,24 +247,24 @@ private theorem na_arm_noentry (f : Fin 4 → ℕ) (e : ℕ → ℝ) {m n : ℕ}
       have := hf l (by omega)
       omega
     rw [sum_Ico_succ_top hmn, ← kingmanTransition_add_vecMul, ← ih fun l hl => hf l (by omega)]
-    show forestUnion (na_arm f e n) (Pi.single (posForest f n) 1) ᵥ* _ = _
+    show forestUnion (armByHeight f e n) (Pi.single (posForest f n) 1) ᵥ* _ = _
     rw [hn, forestUnion_single_empty]
 
 /-- An arm that no lineage has entered carries the empty forest. -/
 private theorem na_arm_empty (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} (hf : ∀ l, n ≤ f l) :
-    na_arm f e n = Pi.single ∅ 1 := by
+    armByHeight f e n = Pi.single ∅ 1 := by
   rw [na_arm_noentry f e (Nat.zero_le n) fun l hl => absurd (hf l) (by omega)]
   exact na_vecMul_K_sing (T := ∅) (by simp) _
 
 /-- An arm carrying one lineage carries it unchanged. -/
 private theorem na_arm_one (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {i : Fin 4} (hin : f i < n)
     (hf : ∀ l, f l < n → l = i) :
-    na_arm f e n = Pi.single (na_sing {i}) 1 := by
-  have h0 : na_arm f e (f i) = Pi.single ∅ 1 := na_arm_empty f e fun l => by
+    armByHeight f e n = Pi.single (singletonsOf {i}) 1 := by
+  have h0 : armByHeight f e (f i) = Pi.single ∅ 1 := na_arm_empty f e fun l => by
     by_contra h
     exact absurd (hf l (by omega)) (by rintro rfl; omega)
-  have h1 : na_arm f e (f i + 1) = Pi.single (na_sing {i}) 1 := by
-    show forestUnion (na_arm f e (f i)) (Pi.single (posForest f (f i)) 1) ᵥ* _ = _
+  have h1 : armByHeight f e (f i + 1) = Pi.single (singletonsOf {i}) 1 := by
+    show forestUnion (armByHeight f e (f i)) (Pi.single (posForest f (f i)) 1) ᵥ* _ = _
     rw [h0, na_posForest_eq_single fun l hl => hf l (by omega), forestUnion_single_single,
       empty_union]
     exact na_vecMul_K_sing (by simp) _
@@ -279,14 +276,16 @@ private theorem na_arm_one (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {i : 
 then travel together to the top. -/
 private theorem na_arm_two (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {i j : Fin 4} (hij : f i < f j)
     (hjn : f j < n) (hf : ∀ l, f l < n → l = i ∨ l = j) :
-    na_arm f e n = Pi.single (na_sing {i, j}) 1 ᵥ* kingmanTransition (∑ h ∈ Ico (f j) n, e h) := by
-  have h0 : na_arm f e (f j) = Pi.single (na_sing {i}) 1 := na_arm_one f e hij fun l hl => by
+    armByHeight f e n = Pi.single (singletonsOf {i, j}) 1 ᵥ* kingmanTransition (∑ h ∈ Ico (f j) n,
+        e h) := by
+  have h0 : armByHeight f e (f j) = Pi.single (singletonsOf {i}) 1 :=
+    na_arm_one f e hij fun l hl => by
     rcases hf l (by omega) with rfl | rfl
     · rfl
     · omega
-  have h1 : na_arm f e (f j + 1) =
-      Pi.single (na_sing {i, j}) 1 ᵥ* kingmanTransition (e (f j)) := by
-    show forestUnion (na_arm f e (f j)) (Pi.single (posForest f (f j)) 1) ᵥ* _ = _
+  have h1 : armByHeight f e (f j + 1) =
+      Pi.single (singletonsOf {i, j}) 1 ᵥ* kingmanTransition (e (f j)) := by
+    show forestUnion (armByHeight f e (f j)) (Pi.single (posForest f (f j)) 1) ᵥ* _ = _
     rw [h0, na_posForest_eq_single fun l hl => ?_, forestUnion_single_single, na_sing_union]
     · rfl
     · rcases hf l (by omega) with rfl | rfl
@@ -300,22 +299,22 @@ private theorem na_arm_two (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {i j 
 `e^{-T}`. -/
 private theorem na_arm_two_mix (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {i j : Fin 4}
     (hij : f i < f j) (hjn : f j < n) (hf : ∀ l, f l < n → l = i ∨ l = j) :
-    na_arm f e n = Real.exp (-∑ h ∈ Ico (f j) n, e h) • Pi.single (na_sing {i, j}) 1 +
+    armByHeight f e n = Real.exp (-∑ h ∈ Ico (f j) n, e h) • Pi.single (singletonsOf {i, j}) 1 +
       (1 - Real.exp (-∑ h ∈ Ico (f j) n, e h)) •
-        Pi.single (insert {i, j} (na_sing {i, j})) 1 := by
+        Pi.single (insert {i, j} (singletonsOf {i, j})) 1 := by
   have hne : i ≠ j := by rintro rfl; omega
   rw [na_arm_two f e hij hjn hf, single_vecMul_kingmanTransition_two (isGoodForest_singletons _).1
-    (A := {i}) (B := {j}) (by simpa using hne) (by rw [na_roots_sing, na_sing_pair]),
+    (A := {i}) (B := {j}) (by simpa using hne) (by rw [roots_singletonsOf, na_sing_pair]),
     ← insert_eq]
 
 /-! ### The arms are nice kernels -/
 
 private theorem na_nice_single (X : Finset (Fin 4)) :
-    NiceKernel X (unionKernel (Pi.single (na_sing X) 1)) := by
+    NiceKernel X (unionKernel (Pi.single (singletonsOf X) 1)) := by
   refine niceKernel_unionKernel ?_ fun E hE => ?_
   · rw [sum_pi_single']
     exact ite_eq_left (mem_univ _)
-  · obtain rfl : E = na_sing X := by
+  · obtain rfl : E = singletonsOf X := by
       by_contra h
       exact hE (Pi.single_eq_of_ne h 1)
     exact ⟨isGoodForest_singletons X, lineages_image_singleton X⟩
@@ -349,7 +348,7 @@ private theorem na_nice_seg (f : Fin 4 → ℕ) (e : ℕ → ℝ) (m k : ℕ) :
 
 /-- The forest at the top of an arm is a random good forest of the lineages of the arm. -/
 private theorem na_arm_dist (f : Fin 4 → ℕ) (e : ℕ → ℝ) (n : ℕ) :
-    ∑ G, na_arm f e n G = 1 ∧ ∀ G, na_arm f e n G ≠ 0 →
+    ∑ G, armByHeight f e n G = 1 ∧ ∀ G, armByHeight f e n G ≠ 0 →
       IsGoodForest G ∧ lineages G = univ.filter fun l => f l < n := by
   have hN := na_nice_seg f e 0 n
   have hS : (univ.filter fun l => 0 ≤ f l ∧ f l < 0 + n) = univ.filter fun l => f l < n := by
@@ -360,10 +359,10 @@ private theorem na_arm_dist (f : Fin 4 → ℕ) (e : ℕ → ℝ) (n : ℕ) :
       (univ.filter fun l => f l < n) := by
     rw [lineages_empty]
     exact disjoint_empty_left _
-  have harm : na_arm f e n = Pi.single ∅ 1 ᵥ* na_seg f e 0 n := by
+  have harm : armByHeight f e n = Pi.single ∅ 1 ᵥ* na_seg f e 0 n := by
     have := na_arm_add f e 0 n
     rwa [Nat.zero_add] at this
-  simp only [harm, na_single_vecMul_apply]
+  simp only [harm, single_one_vecMul_apply]
   refine ⟨hN.sum_eq_one ∅ isGoodForest_empty h0, fun G hG => ?_⟩
   obtain ⟨hGg, -, hGl⟩ := hN.support ∅ isGoodForest_empty h0 G hG
   rw [lineages_empty, empty_union] at hGl
@@ -372,46 +371,46 @@ private theorem na_arm_dist (f : Fin 4 → ℕ) (e : ℕ → ℝ) (n : ℕ) :
 /-! ### Expected scores -/
 
 /-- The expected score of a random forest. -/
-private def na_ES (μ : Finset (Finset (Fin 4)) → ℝ) : ℝ := ∑ G, μ G * quartetScore G
+def expectedScore (μ : Finset (Finset (Fin 4)) → ℝ) : ℝ := ∑ G, μ G * quartetScore G
 
-private theorem na_ES_add (μ ν : Finset (Finset (Fin 4)) → ℝ) :
-    na_ES (μ + ν) = na_ES μ + na_ES ν := by
-  simp only [na_ES, Pi.add_apply, add_mul, sum_add_distrib]
+theorem expectedScore_add (μ ν : Finset (Finset (Fin 4)) → ℝ) :
+    expectedScore (μ + ν) = expectedScore μ + expectedScore ν := by
+  simp only [expectedScore, Pi.add_apply, add_mul, sum_add_distrib]
 
-private theorem na_ES_smul (c : ℝ) (μ : Finset (Finset (Fin 4)) → ℝ) :
-    na_ES (c • μ) = c * na_ES μ := by
-  simp only [na_ES, Pi.smul_apply, smul_eq_mul, mul_assoc, mul_sum]
+theorem expectedScore_smul (c : ℝ) (μ : Finset (Finset (Fin 4)) → ℝ) :
+    expectedScore (c • μ) = c * expectedScore μ := by
+  simp only [expectedScore, Pi.smul_apply, smul_eq_mul, mul_assoc, mul_sum]
 
-private theorem na_ES_single (F : Finset (Finset (Fin 4))) :
-    na_ES (Pi.single F 1) = quartetScore F := by
-  simp [na_ES, Pi.single_apply]
+theorem expectedScore_single (F : Finset (Finset (Fin 4))) :
+    expectedScore (Pi.single F 1) = quartetScore F := by
+  simp [expectedScore, Pi.single_apply]
 
 /-- After a nice kernel, the expected score of a good forest of at least three lineages is its
 score. -/
-private theorem na_ES_nice {S : Finset (Fin 4)}
+theorem NiceKernel.expectedScore_single_vecMul {S : Finset (Fin 4)}
     {Φ : Matrix (Finset (Finset (Fin 4))) (Finset (Finset (Fin 4))) ℝ} (hΦ : NiceKernel S Φ)
     {F : Finset (Finset (Fin 4))} (hF : IsGoodForest F) (hFS : Disjoint (lineages F) S)
-    (h3 : 3 ≤ #(lineages F)) : na_ES (Pi.single F 1 ᵥ* Φ) = quartetScore F := by
-  simp only [na_ES, na_single_vecMul_apply]
+    (h3 : 3 ≤ #(lineages F)) : expectedScore (Pi.single F 1 ᵥ* Φ) = quartetScore F := by
+  simp only [expectedScore, single_one_vecMul_apply]
   exact hΦ.score hF hFS h3
 
 /-- The score of a forest whose only cluster of two lineages is `C` or its complement. -/
-private def na_pairScore (C : Finset (Fin 4)) : ℝ := if C = {0, 1} ∨ C = {2, 3} then 1 else 0
+def pairScore (C : Finset (Fin 4)) : ℝ := if C = {0, 1} ∨ C = {2, 3} then 1 else 0
 
 private theorem na_compl01 : ({0, 1} : Finset (Fin 4))ᶜ = {2, 3} := by decide
 
 private theorem na_compl23 : ({2, 3} : Finset (Fin 4))ᶜ = {0, 1} := by decide
 
-private theorem na_pairScore_compl (C : Finset (Fin 4)) : na_pairScore Cᶜ = na_pairScore C := by
+theorem pairScore_compl (C : Finset (Fin 4)) : pairScore Cᶜ = pairScore C := by
   have e1 : Cᶜ = {0, 1} ↔ C = {2, 3} := by rw [compl_eq_comm, na_compl01, eq_comm]
   have e2 : Cᶜ = {2, 3} ↔ C = {0, 1} := by rw [compl_eq_comm, na_compl23, eq_comm]
-  unfold na_pairScore
+  unfold pairScore
   by_cases h : C = {0, 1} ∨ C = {2, 3}
   · rw [ite_eq_left h, ite_eq_left (by rw [e1, e2]; tauto)]
   · rw [ite_eq_right h, ite_eq_right (by rw [e1, e2]; tauto)]
 
 /-- A forest of singletons has score `1/3`. -/
-private theorem na_score_sing {F : Finset (Finset (Fin 4))} (hF : ∀ D ∈ F, #D = 1) :
+theorem quartetScore_of_forall_card_eq_one {F : Finset (Finset (Fin 4))} (hF : ∀ D ∈ F, #D = 1) :
     quartetScore F = 1 / 3 := by
   have h2 : ¬ ∃ C ∈ F, #C = 2 := by
     rintro ⟨C, hC, h2⟩
@@ -427,8 +426,8 @@ private theorem na_score_sing {F : Finset (Finset (Fin 4))} (hF : ∀ D ∈ F, #
 /-- A forest whose clusters are singletons, `C` and `Cᶜ`, with `C` or `Cᶜ` present. -/
 private theorem na_score_pair {F : Finset (Finset (Fin 4))} {C : Finset (Fin 4)} (hC : #C = 2)
     (hF : ∀ D ∈ F, #D = 1 ∨ D = C ∨ D = Cᶜ) (hmem : C ∈ F ∨ Cᶜ ∈ F) :
-    quartetScore F = na_pairScore C := by
-  unfold quartetScore na_pairScore
+    quartetScore F = pairScore C := by
+  unfold quartetScore pairScore
   by_cases h : C = {0, 1} ∨ C = {2, 3}
   · rw [ite_eq_left h]
     refine ite_eq_left ?_
@@ -461,10 +460,10 @@ private theorem na_single_vecMul_unionKernel (F E : Finset (Finset (Fin 4))) :
   rw [← forestUnion_eq_vecMul, forestUnion_single_single]
 
 /-- The forest of the singletons of `i ≠ j` with their cluster `{i, j}` is good. -/
-private theorem na_merged_good {i j : Fin 4} (hij : i ≠ j) :
-    IsGoodForest (insert {i, j} (na_sing {i, j})) ∧
-      lineages (insert {i, j} (na_sing {i, j})) = {i, j} := by
-  have hr : roots (na_sing {i, j}) = {{i}, {j}} := by rw [na_roots_sing, na_sing_pair]
+theorem isGoodForest_insert_pair {i j : Fin 4} (hij : i ≠ j) :
+    IsGoodForest (insert {i, j} (singletonsOf {i, j})) ∧
+      lineages (insert {i, j} (singletonsOf {i, j})) = {i, j} := by
+  have hr : roots (singletonsOf {i, j}) = {{i}, {j}} := by rw [roots_singletonsOf, na_sing_pair]
   have h := na_isGood_merge (isGoodForest_singletons {i, j}) (A := {i}) (B := {j})
     (by rw [hr]; exact mem_insert_self _ _)
     (by rw [hr]; exact mem_insert_of_mem (mem_singleton_self _))
@@ -473,23 +472,24 @@ private theorem na_merged_good {i j : Fin 4} (hij : i ≠ j) :
   exact h
 
 /-- The score of the forest of singletons with the cluster `{i, j}`. -/
-private theorem na_score_merged {i j : Fin 4} (hij : i ≠ j) (T : Finset (Fin 4)) :
-    quartetScore (insert {i, j} (na_sing {i, j}) ∪ na_sing T) = na_pairScore {i, j} := by
+theorem quartetScore_insert_pair_union {i j : Fin 4} (hij : i ≠ j) (T : Finset (Fin 4)) :
+    quartetScore (insert {i, j} (singletonsOf {i, j}) ∪ singletonsOf T) = pairScore {i, j} := by
   refine na_score_pair (card_pair hij) (fun D hD => ?_) (Or.inl (mem_union_left _
     (mem_insert_self _ _)))
   rcases mem_union.1 hD with hD | hD
   · rcases mem_insert.1 hD with rfl | hD
     · exact Or.inr (Or.inl rfl)
-    · exact Or.inl (na_card_mem_sing hD)
-  · exact Or.inl (na_card_mem_sing hD)
+    · exact Or.inl (card_eq_one_of_mem_singletonsOf hD)
+  · exact Or.inl (card_eq_one_of_mem_singletonsOf hD)
 
 /-- The two-lineage mixture, after adding the singleton of a third lineage. -/
 private theorem na_mix_union {T : ℝ} {i j k : Fin 4} :
-    (Real.exp (-T) • Pi.single (na_sing {i, j}) 1 +
-      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (na_sing {i, j})) 1) ᵥ*
-        unionKernel (Pi.single (na_sing {k}) 1) =
-      Real.exp (-T) • Pi.single (na_sing ({i, j} ∪ {k})) 1 +
-        (1 - Real.exp (-T)) • Pi.single (insert {i, j} (na_sing {i, j}) ∪ na_sing {k}) 1 := by
+    (Real.exp (-T) • Pi.single (singletonsOf {i, j}) 1 +
+      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (singletonsOf {i, j})) 1) ᵥ*
+        unionKernel (Pi.single (singletonsOf {k}) 1) =
+      Real.exp (-T) • Pi.single (singletonsOf ({i, j} ∪ {k})) 1 +
+        (1 - Real.exp (-T)) • Pi.single (insert {i, j} (singletonsOf {i,
+            j}) ∪ singletonsOf {k}) 1 := by
   rw [add_vecMul, smul_vecMul, smul_vecMul, na_single_vecMul_unionKernel,
     na_single_vecMul_unionKernel, na_sing_union]
 
@@ -508,9 +508,9 @@ private theorem na_score_P (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {ν :
     (hν2 : ∀ E, ν E ≠ 0 → IsGoodForest E ∧ lineages E = S') (hS' : ∀ l ∈ S', n ≤ f l)
     {i j k : Fin 4} (hij : f i < f j) (hjk : f j < f k) (hkn : f k < n)
     (hf : ∀ l, f l ≤ f k → l = i ∨ l = j ∨ l = k) :
-    na_ES (forestUnion (na_arm f e n) ν) =
+    expectedScore (forestUnion (armByHeight f e n) ν) =
       Real.exp (-∑ h ∈ Ico (f j) (f k), e h) * (1 / 3) +
-        (1 - Real.exp (-∑ h ∈ Ico (f j) (f k), e h)) * na_pairScore {i, j} := by
+        (1 - Real.exp (-∑ h ∈ Ico (f j) (f k), e h)) * pairScore {i, j} := by
   have hij' : i ≠ j := by rintro rfl; omega
   have hik' : i ≠ k := by rintro rfl; omega
   have hjk' : j ≠ k := by rintro rfl; omega
@@ -533,8 +533,8 @@ private theorem na_score_P (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {ν :
     · have := hS' l hl'
       omega
   -- the forest just after `k` has entered
-  have hP : forestUnion (na_arm f e (f k + 1 + m)) ν =
-      (na_arm f e (f k) ᵥ* unionKernel (Pi.single (posForest f (f k)) 1)) ᵥ*
+  have hP : forestUnion (armByHeight f e (f k + 1 + m)) ν =
+      (armByHeight f e (f k) ᵥ* unionKernel (Pi.single (posForest f (f k)) 1)) ᵥ*
         (kingmanTransition (e (f k)) * na_seg f e (f k + 1) m * unionKernel ν) := by
     rw [forestUnion_eq_vecMul, na_arm_add, na_arm_succ, na_step]
     simp only [vecMul_vecMul, Matrix.mul_assoc]
@@ -548,53 +548,66 @@ private theorem na_score_P (f : Fin 4 → ℕ) (e : ℕ → ℝ) {n : ℕ} {ν :
       · omega
       · omega
       · exact h,
-    na_mix_union, add_vecMul, smul_vecMul, smul_vecMul, na_ES_add, na_ES_smul, na_ES_smul,
-    na_ES_nice hΦ (isGoodForest_singletons _) (by rw [lineages_image_singleton]; exact hlow)
+    na_mix_union, add_vecMul, smul_vecMul, smul_vecMul, expectedScore_add, expectedScore_smul,
+        expectedScore_smul,
+    NiceKernel.expectedScore_single_vecMul hΦ (isGoodForest_singletons _)
+      (by rw [lineages_image_singleton]; exact hlow)
       (by rw [lineages_image_singleton, na_card_three hij' hik' hjk']),
-    na_ES_nice hΦ ((na_merged_good hij').1.union (isGoodForest_singletons _)
-      (by rw [(na_merged_good hij').2, lineages_image_singleton]
+    NiceKernel.expectedScore_single_vecMul hΦ
+      ((isGoodForest_insert_pair hij').1.union (isGoodForest_singletons _)
+      (by rw [(isGoodForest_insert_pair hij').2, lineages_image_singleton]
           exact disjoint_singleton_right.2 (by simp [hik'.symm, hjk'.symm])))
-      (by rw [lineages_union, (na_merged_good hij').2, lineages_image_singleton]; exact hlow)
-      (by rw [lineages_union, (na_merged_good hij').2, lineages_image_singleton,
+      (by rw [lineages_union, (isGoodForest_insert_pair hij').2,
+          lineages_image_singleton]; exact hlow)
+      (by rw [lineages_union, (isGoodForest_insert_pair hij').2, lineages_image_singleton,
         na_card_three hij' hik' hjk']),
-    na_score_sing fun D hD => na_card_mem_sing hD, na_score_merged hij']
+    quartetScore_of_forall_card_eq_one fun D hD => card_eq_one_of_mem_singletonsOf hD,
+        quartetScore_insert_pair_union hij']
 
 /-- **One arm carries two lineages, the other one.** -/
 private theorem na_score_two_one {T : ℝ} {i j k : Fin 4} (hij : i ≠ j) :
-    na_ES (forestUnion (Real.exp (-T) • Pi.single (na_sing {i, j}) 1 +
-      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (na_sing {i, j})) 1)
-        (Pi.single (na_sing {k}) 1)) =
-      Real.exp (-T) * (1 / 3) + (1 - Real.exp (-T)) * na_pairScore {i, j} := by
-  rw [forestUnion_eq_vecMul, na_mix_union, na_ES_add, na_ES_smul, na_ES_smul, na_ES_single,
-    na_ES_single, na_score_sing fun D hD => na_card_mem_sing hD, na_score_merged hij]
+    expectedScore (forestUnion (Real.exp (-T) • Pi.single (singletonsOf {i, j}) 1 +
+      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (singletonsOf {i, j})) 1)
+        (Pi.single (singletonsOf {k}) 1)) =
+      Real.exp (-T) * (1 / 3) + (1 - Real.exp (-T)) * pairScore {i, j} := by
+  rw [forestUnion_eq_vecMul, na_mix_union, expectedScore_add, expectedScore_smul,
+      expectedScore_smul, expectedScore_single,
+    expectedScore_single,
+        quartetScore_of_forall_card_eq_one fun D hD => card_eq_one_of_mem_singletonsOf hD,
+            quartetScore_insert_pair_union hij]
 
 /-- **Each arm carries two lineages.** -/
 private theorem na_score_two_two {T T' : ℝ} {i j k l : Fin 4} (hij : i ≠ j) (hkl : k ≠ l)
     (hc : ({i, j} : Finset (Fin 4))ᶜ = {k, l}) :
-    na_ES (forestUnion (Real.exp (-T) • Pi.single (na_sing {i, j}) 1 +
-      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (na_sing {i, j})) 1)
-        (Real.exp (-T') • Pi.single (na_sing {k, l}) 1 +
-          (1 - Real.exp (-T')) • Pi.single (insert {k, l} (na_sing {k, l})) 1)) =
-      Real.exp (-(T + T')) * (1 / 3) + (1 - Real.exp (-(T + T'))) * na_pairScore {i, j} := by
-  have hkl' : na_pairScore {k, l} = na_pairScore {i, j} := by rw [← hc, na_pairScore_compl]
-  have hboth : quartetScore (insert {i, j} (na_sing {i, j}) ∪ insert {k, l} (na_sing {k, l})) =
-      na_pairScore {i, j} := by
+    expectedScore (forestUnion (Real.exp (-T) • Pi.single (singletonsOf {i, j}) 1 +
+      (1 - Real.exp (-T)) • Pi.single (insert {i, j} (singletonsOf {i, j})) 1)
+        (Real.exp (-T') • Pi.single (singletonsOf {k, l}) 1 +
+          (1 - Real.exp (-T')) • Pi.single (insert {k, l} (singletonsOf {k, l})) 1)) =
+      Real.exp (-(T + T')) * (1 / 3) + (1 - Real.exp (-(T + T'))) * pairScore {i, j} := by
+  have hkl' : pairScore {k, l} = pairScore {i, j} := by rw [← hc, pairScore_compl]
+  have hboth : quartetScore (insert {i, j} (singletonsOf {i, j}) ∪ insert {k, l} (singletonsOf {k,
+      l})) =
+      pairScore {i, j} := by
     refine na_score_pair (card_pair hij) (fun D hD => ?_)
       (Or.inl (mem_union_left _ (mem_insert_self _ _)))
     rcases mem_union.1 hD with hD | hD
     · rcases mem_insert.1 hD with rfl | hD
       · exact Or.inr (Or.inl rfl)
-      · exact Or.inl (na_card_mem_sing hD)
+      · exact Or.inl (card_eq_one_of_mem_singletonsOf hD)
     · rcases mem_insert.1 hD with rfl | hD
       · exact Or.inr (Or.inr hc.symm)
-      · exact Or.inl (na_card_mem_sing hD)
+      · exact Or.inl (card_eq_one_of_mem_singletonsOf hD)
   simp only [forestUnion_add_left, forestUnion_smul_left]
-  rw [forestUnion_comm (Pi.single (na_sing {i, j}) 1),
-    forestUnion_comm (Pi.single (insert {i, j} (na_sing {i, j})) 1)]
-  simp only [forestUnion_add_left, forestUnion_smul_left, forestUnion_single_single, na_ES_add,
-    na_ES_smul, na_ES_single]
-  rw [na_sing_union, na_score_sing fun D hD => na_card_mem_sing hD, na_score_merged hkl,
-    union_comm, na_score_merged hij, union_comm, hboth, hkl', Real.exp_neg, Real.exp_neg,
+  rw [forestUnion_comm (Pi.single (singletonsOf {i, j}) 1),
+    forestUnion_comm (Pi.single (insert {i, j} (singletonsOf {i, j})) 1)]
+  simp only [forestUnion_add_left, forestUnion_smul_left, forestUnion_single_single,
+      expectedScore_add,
+    expectedScore_smul, expectedScore_single]
+  rw [na_sing_union,
+      quartetScore_of_forall_card_eq_one fun D hD => card_eq_one_of_mem_singletonsOf hD,
+          quartetScore_insert_pair_union hkl,
+    union_comm, quartetScore_insert_pair_union hij, union_comm, hboth, hkl', Real.exp_neg,
+        Real.exp_neg,
     Real.exp_neg, Real.exp_add]
   field_simp
   ring
@@ -602,24 +615,24 @@ private theorem na_score_two_two {T T' : ℝ} {i j k l : Fin 4} (hij : i ≠ j) 
 /-! ### Edge lengths along the arms -/
 
 private theorem na_sum_eL {p a b : ℕ} (W : ℕ → ℝ) (tL : ℝ) (hb : b ≤ p) :
-    ∑ h ∈ Ico a b, na_eL p W tL h = pathLen W a b :=
+    ∑ h ∈ Ico a b, leftArmLength p W tL h = pathLen W a b :=
   sum_congr rfl fun h hh => by
     rw [mem_Ico] at hh
     exact ite_eq_right (by omega)
 
 private theorem na_sum_eL_top {p a : ℕ} (W : ℕ → ℝ) (tL : ℝ) (ha : a ≤ p) :
-    ∑ h ∈ Ico a (p + 1), na_eL p W tL h = pathLen W a p + tL := by
+    ∑ h ∈ Ico a (p + 1), leftArmLength p W tL h = pathLen W a p + tL := by
   rw [sum_Ico_succ_top ha, na_sum_eL W tL le_rfl]
   exact congrArg _ (ite_eq_left rfl)
 
 private theorem na_sum_eR {d q a b : ℕ} (W : ℕ → ℝ) (tR : ℝ) (hq : q < d) (ha : d - q ≤ a)
     (hab : a ≤ b) (hb : b ≤ d) :
-    ∑ h ∈ Ico (d - b) (d - a), na_eR d q W tR h = pathLen W a b := by
-  have h1 : ∑ h ∈ Ico (d - b) (d - a), na_eR d q W tR h =
+    ∑ h ∈ Ico (d - b) (d - a), rightArmLength d q W tR h = pathLen W a b := by
+  have h1 : ∑ h ∈ Ico (d - b) (d - a), rightArmLength d q W tR h =
       ∑ h ∈ Ico (d - b) (d - a), W (d - 1 - h) :=
     sum_congr rfl fun h hh => by
       rw [mem_Ico] at hh
-      rw [na_eR, ite_eq_right (by omega)]
+      rw [rightArmLength, ite_eq_right (by omega)]
       congr 1
       omega
   rw [h1, sum_Ico_reflect W _ (by omega : d - a ≤ d - 1 + 1),
@@ -628,7 +641,7 @@ private theorem na_sum_eR {d q a b : ℕ} (W : ℕ → ℝ) (tR : ℝ) (hq : q <
 
 private theorem na_sum_eR_top {d q b : ℕ} (W : ℕ → ℝ) (tR : ℝ) (hq : q < d) (hb : d - q ≤ b)
     (hbd : b ≤ d) :
-    ∑ h ∈ Ico (d - b) (q + 1), na_eR d q W tR h = pathLen W (d - q) b + tR := by
+    ∑ h ∈ Ico (d - b) (q + 1), rightArmLength d q W tR h = pathLen W (d - q) b + tR := by
   rw [sum_Ico_succ_top (by omega), ← na_sum_eR W tR hq le_rfl hb hbd,
     show d - (d - q) = q by omega]
   exact congrArg _ (ite_eq_left rfl)
@@ -673,7 +686,7 @@ private theorem na_pathCF_eq (W : ℕ → ℝ) (pos : Fin 4 → ℕ) (σ : Equiv
     (hσ : StrictMono (pos ∘ σ)) :
     pathCF W (pos 0) (pos 1) (pos 2) (pos 3) =
       Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2))) * (1 / 3) +
-        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * na_pairScore {σ 0, σ 1} := by
+        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * pairScore {σ 0, σ 1} := by
   obtain ⟨x, hx⟩ : ∃ x : Fin 4 → ℕ, x = pos ∘ σ := ⟨_, rfl⟩
   have hpos : ∀ l, pos l = x (σ.symm l) := fun l => by rw [hx, Function.comp_apply,
     Equiv.apply_symm_apply]
@@ -684,7 +697,7 @@ private theorem na_pathCF_eq (W : ℕ → ℝ) (pos : Fin 4 → ℕ) (σ : Equiv
   have hm := hσ.monotone
   rw [hx1, hx2, hpos 0, hpos 1, hpos 2, hpos 3]
   simp only [pathCF, ← hm.map_min, ← hm.map_max, hσ.lt_iff_lt, hlo, hhi, hcond]
-  unfold na_pairScore
+  unfold pairScore
   split_ifs <;> ring
 
 /-- The complementary pair of the two lowest lineages. -/
@@ -707,13 +720,14 @@ private theorem na_sorted {pos : Fin 4 → ℕ} {σ : Equiv.Perm (Fin 4)} (hσ :
 private theorem na_caseA {d p q : ℕ} (hd1 : p + q + 1 ≤ d) (W : ℕ → ℝ) (tL tR : ℝ)
     {pos : Fin 4 → ℕ} (hle : ∀ l, pos l ≤ d) {σ : Equiv.Perm (Fin 4)}
     (hσ : StrictMono (pos ∘ σ)) (hA : pos (σ 2) ≤ p) :
-    na_ES (forestUnion (na_arm pos (na_eL p W tL) (p + 1))
-      (na_arm (fun l => d - pos l) (na_eR d q W tR) (q + 1))) =
+    expectedScore (forestUnion (armByHeight pos (leftArmLength p W tL) (p + 1))
+      (armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (q + 1))) =
       Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2))) * (1 / 3) +
-        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * na_pairScore {σ 0, σ 1} := by
+        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * pairScore {σ 0, σ 1} := by
   obtain ⟨h01, h12, h23⟩ := na_sorted hσ
-  obtain ⟨hν1, hν2⟩ := na_arm_dist (fun l => d - pos l) (na_eR d q W tR) (q + 1)
-  rw [na_score_P pos (na_eL p W tL) hν1 hν2 (fun l hl => ?_) h01 h12 (by omega) (fun l hl => ?_),
+  obtain ⟨hν1, hν2⟩ := na_arm_dist (fun l => d - pos l) (rightArmLength d q W tR) (q + 1)
+  rw [na_score_P pos (leftArmLength p W tL) hν1 hν2 (fun l hl => ?_) h01 h12 (by omega)
+      (fun l hl => ?_),
     na_sum_eL W tL hA]
   · simp only [mem_filter, mem_univ, true_and] at hl
     have := hle l
@@ -728,17 +742,18 @@ private theorem na_caseA {d p q : ℕ} (hd1 : p + q + 1 ≤ d) (W : ℕ → ℝ)
 private theorem na_caseB {d p q : ℕ} (hd1 : p + q + 1 ≤ d) (W : ℕ → ℝ) (tL tR : ℝ)
     {pos : Fin 4 → ℕ} (hle : ∀ l, pos l ≤ d) {σ : Equiv.Perm (Fin 4)}
     (hσ : StrictMono (pos ∘ σ)) (hB : d - q ≤ pos (σ 1)) :
-    na_ES (forestUnion (na_arm pos (na_eL p W tL) (p + 1))
-      (na_arm (fun l => d - pos l) (na_eR d q W tR) (q + 1))) =
+    expectedScore (forestUnion (armByHeight pos (leftArmLength p W tL) (p + 1))
+      (armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (q + 1))) =
       Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2))) * (1 / 3) +
-        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * na_pairScore {σ 0, σ 1} := by
+        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * pairScore {σ 0, σ 1} := by
   obtain ⟨h01, h12, h23⟩ := na_sorted hσ
   have h3 := hle (σ 3)
-  obtain ⟨hν1, hν2⟩ := na_arm_dist pos (na_eL p W tL) (p + 1)
-  rw [forestUnion_comm, na_score_P (fun l => d - pos l) (na_eR d q W tR) (i := σ 3) (j := σ 2)
+  obtain ⟨hν1, hν2⟩ := na_arm_dist pos (leftArmLength p W tL) (p + 1)
+  rw [forestUnion_comm,
+      na_score_P (fun l => d - pos l) (rightArmLength d q W tR) (i := σ 3) (j := σ 2)
     (k := σ 1) hν1 hν2 (fun l hl => ?_) (by omega) (by omega)
     (by omega) (fun l hl => ?_)]
-  · rw [na_sum_eR W tR (by omega) hB h12.le (hle _), ← na_compl_pair, na_pairScore_compl]
+  · rw [na_sum_eR W tR (by omega) hB h12.le (hle _), ← na_compl_pair, pairScore_compl]
   · simp only [mem_filter, mem_univ, true_and] at hl
     omega
   · rcases na_cover σ l with rfl | rfl | rfl | rfl
@@ -752,10 +767,10 @@ private theorem na_caseC {d p q : ℕ} {rv : Bool} (hd : d = p + q + 1 + (if rv 
     {W : ℕ → ℝ} {tL tR : ℝ} (ht : if rv then tL = W p ∧ tR = W (p + 1) else tL + tR = W p)
     {pos : Fin 4 → ℕ} (hle : ∀ l, pos l ≤ d) {σ : Equiv.Perm (Fin 4)}
     (hσ : StrictMono (pos ∘ σ)) (hA : p < pos (σ 2)) (hB : pos (σ 1) < d - q) :
-    na_ES (forestUnion (na_arm pos (na_eL p W tL) (p + 1))
-      (na_arm (fun l => d - pos l) (na_eR d q W tR) (q + 1))) =
+    expectedScore (forestUnion (armByHeight pos (leftArmLength p W tL) (p + 1))
+      (armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (q + 1))) =
       Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2))) * (1 / 3) +
-        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * na_pairScore {σ 0, σ 1} := by
+        (1 - Real.exp (-pathLen W (pos (σ 1)) (pos (σ 2)))) * pairScore {σ 0, σ 1} := by
   obtain ⟨h01, h12, h23⟩ := na_sorted hσ
   have h3 := hle (σ 3)
   have hd1 : p + q + 1 ≤ d := by split_ifs at hd <;> omega
@@ -763,22 +778,24 @@ private theorem na_caseC {d p q : ℕ} {rv : Bool} (hd : d = p + q + 1 + (if rv 
   have hij : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
   have hlk : σ 3 ≠ σ 2 := σ.injective.ne (by decide)
   -- the left arm with the two lowest lineages
-  have hL2 : pos (σ 1) ≤ p → na_arm pos (na_eL p W tL) (p + 1) =
-      Real.exp (-(pathLen W (pos (σ 1)) p + tL)) • Pi.single (na_sing {σ 0, σ 1}) 1 +
+  have hL2 : pos (σ 1) ≤ p → armByHeight pos (leftArmLength p W tL) (p + 1) =
+      Real.exp (-(pathLen W (pos (σ 1)) p + tL)) • Pi.single (singletonsOf {σ 0, σ 1}) 1 +
         (1 - Real.exp (-(pathLen W (pos (σ 1)) p + tL))) •
-          Pi.single (insert {σ 0, σ 1} (na_sing {σ 0, σ 1})) 1 := fun h1 => by
-    rw [na_arm_two_mix pos (na_eL p W tL) h01 (by omega) fun l hl => ?_, na_sum_eL_top W tL h1]
+          Pi.single (insert {σ 0, σ 1} (singletonsOf {σ 0, σ 1})) 1 := fun h1 => by
+    rw [na_arm_two_mix pos (leftArmLength p W tL) h01 (by omega) fun l hl => ?_,
+        na_sum_eL_top W tL h1]
     rcases na_cover σ l with rfl | rfl | rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr rfl
     · omega
     · omega
   -- the right arm with the two highest lineages
-  have hR2 : d - q ≤ pos (σ 2) → na_arm (fun l => d - pos l) (na_eR d q W tR) (q + 1) =
-      Real.exp (-(pathLen W (d - q) (pos (σ 2)) + tR)) • Pi.single (na_sing {σ 3, σ 2}) 1 +
+  have hR2 : d - q ≤ pos (σ 2) →
+      armByHeight (fun l => d - pos l) (rightArmLength d q W tR) (q + 1) =
+      Real.exp (-(pathLen W (d - q) (pos (σ 2)) + tR)) • Pi.single (singletonsOf {σ 3, σ 2}) 1 +
         (1 - Real.exp (-(pathLen W (d - q) (pos (σ 2)) + tR))) •
-          Pi.single (insert {σ 3, σ 2} (na_sing {σ 3, σ 2})) 1 := fun h2 => by
-    rw [na_arm_two_mix (fun l => d - pos l) (na_eR d q W tR) (i := σ 3) (j := σ 2)
+          Pi.single (insert {σ 3, σ 2} (singletonsOf {σ 3, σ 2})) 1 := fun h2 => by
+    rw [na_arm_two_mix (fun l => d - pos l) (rightArmLength d q W tR) (i := σ 3) (j := σ 2)
       (by omega) (by omega) fun l hl => ?_]
     · rw [na_sum_eR_top W tR (by omega) h2 (hle _)]
     · rcases na_cover σ l with rfl | rfl | rfl | rfl
@@ -797,7 +814,7 @@ private theorem na_caseC {d p q : ℕ} {rv : Bool} (hd : d = p + q + 1 + (if rv 
       · rfl
     subst hrv
     simp only [ite_true] at hd ht
-    rw [hL2 h1, na_arm_one (fun l => d - pos l) (na_eR d q W tR) (i := σ 3) (by omega)
+    rw [hL2 h1, na_arm_one (fun l => d - pos l) (rightArmLength d q W tR) (i := σ 3) (by omega)
       fun l hl => ?_, na_score_two_one hij, ht.1, show pos (σ 2) = p + 1 by omega]
     · rw [pathLen, pathLen, sum_Ico_succ_top h1]
     · rcases na_cover σ l with rfl | rfl | rfl | rfl
@@ -813,8 +830,8 @@ private theorem na_caseC {d p q : ℕ} {rv : Bool} (hd : d = p + q + 1 + (if rv 
       · rfl
     subst hrv
     simp only [ite_true] at hd ht
-    rw [hR2 h2, na_arm_one pos (na_eL p W tL) (i := σ 0) (by omega) fun l hl => ?_,
-      forestUnion_comm, na_score_two_one hlk, ← na_compl_pair, na_pairScore_compl, ht.2,
+    rw [hR2 h2, na_arm_one pos (leftArmLength p W tL) (i := σ 0) (by omega) fun l hl => ?_,
+      forestUnion_comm, na_score_two_one hlk, ← na_compl_pair, pairScore_compl, ht.2,
       show pos (σ 1) = p + 1 by omega, show d - q = p + 1 + 1 by omega]
     · rw [pathLen, pathLen, sum_eq_sum_Ico_succ_bot (show p + 1 < pos (σ 2) by omega),
         add_comm (W (p + 1))]
@@ -838,12 +855,12 @@ theorem displayed_score (d p q : ℕ) (rv : Bool) (hd : d = p + q + 1 + (if rv t
     ∑ F, forestUnion (leftArm p W tL pos) (rightArm d q W tR pos) F * quartetScore F =
       pathCF W (pos 0) (pos 1) (pos 2) (pos 3) := by
   have hd1 : p + q + 1 ≤ d := by split_ifs at hd <;> omega
-  rw [na_leftArm_eq, na_rightArm_eq W tR hle (by omega)]
+  rw [leftArm_eq_armByHeight, rightArm_eq_armByHeight W tR hle (by omega)]
   obtain ⟨σ, hσ⟩ : ∃ σ : Equiv.Perm (Fin 4), StrictMono (pos ∘ σ) :=
     ⟨Tuple.sort pos, (Tuple.monotone_sort pos).strictMono_of_injective
       (hinj.comp (Tuple.sort pos).injective)⟩
   rw [na_pathCF_eq W pos σ hσ]
-  change na_ES _ = _
+  change expectedScore _ = _
   by_cases hA : pos (σ 2) ≤ p
   · exact na_caseA hd1 W tL tR hle hσ hA
   by_cases hB : d - q ≤ pos (σ 1)

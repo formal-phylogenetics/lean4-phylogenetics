@@ -17,10 +17,22 @@ distribution `ι a`. With the singletons of the sampled lineages at the leaves i
 * `Phylogenetics.Net.forestDistOf_single_support`, `Phylogenetics.Net.forestDistOf_single_sum`: with
   good forests on disjoint lineages at distinct leaves, the result is a probability distribution on
   good forests that contain the forests of the leaves; and the same for sides.
-* `Phylogenetics.Net.forestDist_of_card_le_one`: a network from which at most one lineage is sampled
-  returns it unchanged.
+* `Phylogenetics.Net.forestDist_of_card_le_one`, `Phylogenetics.Net.forestDist_vecMul_single`: a
+  network from which at most one lineage is sampled returns it unchanged.
+* `Phylogenetics.GoodSupport μ B`: `μ` is supported on good forests that contain `B` and have its
+  lineages; it is preserved by Kingman's coalescent, by independent unions and at a cycle
+  (`Phylogenetics.goodSupport_vecMul`, `Phylogenetics.goodSupport_forestUnion`,
+  `Phylogenetics.goodSupport_cycle`). The total masses:
+  `Phylogenetics.sum_vecMul_kingmanTransition`, `Phylogenetics.sum_forestUnion`,
+  `Phylogenetics.sum_powerset_pow_mul_pow_sdiff`.
 * `Phylogenetics.Net.forestDist_cycle_of_single`: at a cycle whose hybrid node receives at most one
   lineage, that lineage takes the side of `γ` with probability `γ`.
+
+## Sources
+
+`Phylogenetics.Net.forestDist_vecMul_single` comes from lean4-snaq
+(`Snaq/Components/TypeOne.lean`, `forestDist_vecMul_single`) and lean4-camus
+(`Camus/External/NMSC/AnomalyGeneral.lean`), <https://github.com/formal-phylogenetics>.
 -/
 
 @[expose] public noncomputable section
@@ -156,7 +168,7 @@ theorem Net.forestDistOf_bind (ι : β → Finset (Finset L) → ℝ) (f : α �
 
 /-- A matrix invariant under relabelling maps relabelled distributions to relabelled
 distributions. -/
-private theorem np_vecMul_relabel (σ : Equiv.Perm L) {μ μ' : Finset (Finset L) → ℝ}
+theorem vecMul_relabelFamily (σ : Equiv.Perm L) {μ μ' : Finset (Finset L) → ℝ}
     (h : ∀ H, μ' (relabelFamily σ H) = μ H)
     {M : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ}
     (hM : ∀ F G, M (relabelFamily σ F) (relabelFamily σ G) = M F G)
@@ -204,10 +216,10 @@ private theorem np_relabel_net (σ : Equiv.Perm L) (ι : α → Finset (Finset L
       rw [relabelFamily_symm]
   | .tree ℓ₁ N₁ ℓ₂ N₂, G =>
       np_forestUnion_relabel σ
-        (np_vecMul_relabel σ (np_relabel_net σ ι N₁) (kingmanTransition_relabelFamily σ ℓ₁))
-        (np_vecMul_relabel σ (np_relabel_net σ ι N₂) (kingmanTransition_relabelFamily σ ℓ₂)) G
+        (vecMul_relabelFamily σ (np_relabel_net σ ι N₁) (kingmanTransition_relabelFamily σ ℓ₁))
+        (vecMul_relabelFamily σ (np_relabel_net σ ι N₂) (kingmanTransition_relabelFamily σ ℓ₂)) G
   | .cycle γ S₁ S₂ ℓ N, G => by
-      have hN := np_vecMul_relabel σ (np_relabel_net σ ι N) (kingmanTransition_relabelFamily σ ℓ)
+      have hN := vecMul_relabelFamily σ (np_relabel_net σ ι N) (kingmanTransition_relabelFamily σ ℓ)
       have hS₁ := np_relabel_side σ ι S₁
       have hS₂ := np_relabel_side σ ι S₂
       simp only [Net.forestDistOf]
@@ -238,9 +250,9 @@ private theorem np_relabel_side (σ : Equiv.Perm L) (ι : α → Finset (Finset 
         S.forestDistOf ι F G
   | .hyb ℓ, F, G => kingmanTransition_relabelFamily σ ℓ F G
   | .node ℓ b N S, F, G =>
-      np_vecMul_relabel σ
+      vecMul_relabelFamily σ
         (np_forestUnion_relabel σ (np_relabel_side σ ι S F)
-          (np_vecMul_relabel σ (np_relabel_net σ ι N) (kingmanTransition_relabelFamily σ b)))
+          (vecMul_relabelFamily σ (np_relabel_net σ ι N) (kingmanTransition_relabelFamily σ b)))
         (kingmanTransition_relabelFamily σ ℓ) G
 end
 
@@ -262,12 +274,12 @@ theorem Side.forestDistOf_relabel (σ : Equiv.Perm L) (ι : α → Finset (Finse
 /-! ### Support and total mass, with given forests at the leaves -/
 
 /-- `μ` is supported on good forests that contain `B` and have the lineages of `B`. -/
-private abbrev np_GoodSupp (μ : Finset (Finset L) → ℝ) (B : Finset (Finset L)) : Prop :=
+abbrev GoodSupport (μ : Finset (Finset L) → ℝ) (B : Finset (Finset L)) : Prop :=
   ∀ G, μ G ≠ 0 → IsGoodForest G ∧ B ⊆ G ∧ lineages G = lineages B
 
 omit [Fintype L] in
-private theorem np_goodSupp_single {B : Finset (Finset L)} (hB : IsGoodForest B) :
-    np_GoodSupp (Pi.single B 1) B := by
+theorem goodSupport_single {B : Finset (Finset L)} (hB : IsGoodForest B) :
+    GoodSupport (Pi.single B 1) B := by
   intro G hG
   have hGB : G = B := by
     by_contra h
@@ -275,8 +287,8 @@ private theorem np_goodSupp_single {B : Finset (Finset L)} (hB : IsGoodForest B)
   subst hGB
   exact ⟨hB, subset_rfl, rfl⟩
 
-private theorem np_goodSupp_vecMul {μ : Finset (Finset L) → ℝ} {B : Finset (Finset L)}
-    (h : np_GoodSupp μ B) (t : ℝ) : np_GoodSupp (μ ᵥ* kingmanTransition t) B := by
+theorem goodSupport_vecMul {μ : Finset (Finset L) → ℝ} {B : Finset (Finset L)}
+    (h : GoodSupport μ B) (t : ℝ) : GoodSupport (μ ᵥ* kingmanTransition t) B := by
   intro G hG
   have hG' : ∑ H, μ H * kingmanTransition t H G ≠ 0 := hG
   obtain ⟨H, -, hH⟩ := exists_ne_zero_of_sum_ne_zero hG'
@@ -294,10 +306,10 @@ private theorem np_forestUnion_ne_zero {μ ν : Finset (Finset L) → ℝ} {G : 
     exact ⟨F, F', left_ne_zero_of_mul hF', right_ne_zero_of_mul hF', hU⟩
   · exact absurd (ite_eq_right hU) hF'
 
-private theorem np_goodSupp_forestUnion {μ ν : Finset (Finset L) → ℝ}
-    {B₁ B₂ : Finset (Finset L)} (hμ : np_GoodSupp μ B₁) (hν : np_GoodSupp ν B₂)
+theorem goodSupport_forestUnion {μ ν : Finset (Finset L) → ℝ}
+    {B₁ B₂ : Finset (Finset L)} (hμ : GoodSupport μ B₁) (hν : GoodSupport ν B₂)
     (hd : Disjoint (lineages B₁) (lineages B₂)) :
-    np_GoodSupp (forestUnion μ ν) (B₁ ∪ B₂) := by
+    GoodSupport (forestUnion μ ν) (B₁ ∪ B₂) := by
   intro G hG
   obtain ⟨F, F', hF, hF', rfl⟩ := np_forestUnion_ne_zero hG
   obtain ⟨h1, h2, h3⟩ := hμ F hF
@@ -306,23 +318,23 @@ private theorem np_goodSupp_forestUnion {μ ν : Finset (Finset L) → ℝ}
   rw [lineages_union, lineages_union, h3, g3]
 
 omit [Fintype L] in
-private theorem np_lineages_forestBelow_subset (F A : Finset (Finset L)) :
+theorem lineages_forestBelow_subset (F A : Finset (Finset L)) :
     lineages (forestBelow F A) ⊆ lineages F :=
   lineages_mono (filter_subset _ _)
 
 /-- The support at the top of a cycle, from the supports below the hybrid node and along the
 sides. -/
-private theorem np_goodSupp_cycle {γ : ℝ} {μ : Finset (Finset L) → ℝ}
+theorem goodSupport_cycle {γ : ℝ} {μ : Finset (Finset L) → ℝ}
     {K₁ K₂ : Finset (Finset L) → Finset (Finset L) → ℝ} {B B₁ B₂ : Finset (Finset L)}
-    (hμ : np_GoodSupp μ B)
+    (hμ : GoodSupport μ B)
     (hK₁ : ∀ F, IsGoodForest F → Disjoint (lineages F) (lineages B₁) →
-      np_GoodSupp (K₁ F) (F ∪ B₁))
+      GoodSupport (K₁ F) (F ∪ B₁))
     (hK₂ : ∀ F, IsGoodForest F → Disjoint (lineages F) (lineages B₂) →
-      np_GoodSupp (K₂ F) (F ∪ B₂))
+      GoodSupport (K₂ F) (F ∪ B₂))
     (h₁ : Disjoint (lineages B) (lineages B₁))
     (h₂ : Disjoint (lineages B) (lineages B₂))
     (h₁₂ : Disjoint (lineages B₁) (lineages B₂)) :
-    np_GoodSupp (fun G => ∑ F, μ F * ∑ A ∈ (roots F).powerset,
+    GoodSupport (fun G => ∑ F, μ F * ∑ A ∈ (roots F).powerset,
         γ ^ #A * (1 - γ) ^ #(roots F \ A) *
           forestUnion (K₁ (forestBelow F A)) (K₂ (forestBelow F (roots F \ A))) G)
       (B₁ ∪ B₂ ∪ B) := by
@@ -333,9 +345,9 @@ private theorem np_goodSupp_cycle {γ : ℝ} {μ : Finset (Finset L) → ℝ}
   have hAr : A ⊆ roots F := mem_powerset.1 hA
   obtain ⟨hFU, hFd⟩ := forestBelow_union f1 hAr
   have hs₁ : lineages (forestBelow F A) ⊆ lineages B :=
-    f3 ▸ np_lineages_forestBelow_subset F A
+    f3 ▸ lineages_forestBelow_subset F A
   have hs₂ : lineages (forestBelow F (roots F \ A)) ⊆ lineages B :=
-    f3 ▸ np_lineages_forestBelow_subset F _
+    f3 ▸ lineages_forestBelow_subset F _
   have k₁ := hK₁ _ (isGoodForest_forestBelow f1) (h₁.mono_left hs₁)
   have k₂ := hK₂ _ (isGoodForest_forestBelow f1) (h₂.mono_left hs₂)
   have hd : Disjoint (lineages (forestBelow F A ∪ B₁))
@@ -343,7 +355,7 @@ private theorem np_goodSupp_cycle {γ : ℝ} {μ : Finset (Finset L) → ℝ}
     rw [lineages_union, lineages_union, disjoint_union_left, disjoint_union_right,
       disjoint_union_right]
     exact ⟨⟨hFd, h₂.mono_left hs₁⟩, h₁.symm.mono_right hs₂, h₁₂⟩
-  obtain ⟨g1, g2, g3⟩ := np_goodSupp_forestUnion k₁ k₂ hd G (right_ne_zero_of_mul hFA)
+  obtain ⟨g1, g2, g3⟩ := goodSupport_forestUnion k₁ k₂ hd G (right_ne_zero_of_mul hFA)
   have hlin : lineages B =
       lineages (forestBelow F A) ∪ lineages (forestBelow F (roots F \ A)) := by
     rw [← f3, ← lineages_union, hFU]
@@ -429,17 +441,17 @@ private theorem np_ok_disjoint {E : α → Finset (Finset L)} {l₁ l₂ : List 
 mutual
 private theorem np_supp_net (E : α → Finset (Finset L)) :
     ∀ N : Net α, np_Ok E N.leaves →
-      np_GoodSupp (N.forestDistOf fun a => Pi.single (E a) 1) (np_B E N.leaves)
+      GoodSupport (N.forestDistOf fun a => Pi.single (E a) 1) (np_B E N.leaves)
   | .leaf a, h => by
       simp only [Net.leaves, Net.forestDistOf]
       rw [np_B_singleton]
-      exact np_goodSupp_single (h.2.1 a (List.mem_singleton_self a))
+      exact goodSupport_single (h.2.1 a (List.mem_singleton_self a))
   | .tree ℓ₁ N₁ ℓ₂ N₂, h => by
       have h' : np_Ok E (N₁.leaves ++ N₂.leaves) := h
       simp only [Net.leaves, Net.forestDistOf]
       rw [np_B_append]
-      exact np_goodSupp_forestUnion (np_goodSupp_vecMul (np_supp_net E N₁ (np_ok_left h')) ℓ₁)
-        (np_goodSupp_vecMul (np_supp_net E N₂ (np_ok_right h')) ℓ₂) (np_ok_disjoint h')
+      exact goodSupport_forestUnion (goodSupport_vecMul (np_supp_net E N₁ (np_ok_left h')) ℓ₁)
+        (goodSupport_vecMul (np_supp_net E N₂ (np_ok_right h')) ℓ₂) (np_ok_disjoint h')
   | .cycle γ S₁ S₂ ℓ N, h => by
       have h' : np_Ok E (S₁.leaves ++ S₂.leaves ++ N.leaves) := h
       have h12 := np_ok_left h'
@@ -447,14 +459,14 @@ private theorem np_supp_net (E : α → Finset (Finset L)) :
       rw [np_B_append, lineages_union, disjoint_union_left] at hd
       simp only [Net.leaves, Net.forestDistOf]
       rw [np_B_append, np_B_append]
-      exact np_goodSupp_cycle (np_goodSupp_vecMul (np_supp_net E N (np_ok_right h')) ℓ)
+      exact goodSupport_cycle (goodSupport_vecMul (np_supp_net E N (np_ok_right h')) ℓ)
         (np_supp_side E S₁ (np_ok_left h12)) (np_supp_side E S₂ (np_ok_right h12))
         hd.1.symm hd.2.symm (np_ok_disjoint h12)
 
 private theorem np_supp_side (E : α → Finset (Finset L)) :
     ∀ S : Side α, np_Ok E S.leaves → ∀ F, IsGoodForest F →
       Disjoint (lineages F) (lineages (np_B E S.leaves)) →
-      np_GoodSupp (S.forestDistOf (fun a => Pi.single (E a) 1) F) (F ∪ np_B E S.leaves)
+      GoodSupport (S.forestDistOf (fun a => Pi.single (E a) 1) F) (F ∪ np_B E S.leaves)
   | .hyb ℓ, _, F, hF, _ => by
       simp only [Side.leaves, Side.forestDistOf]
       rw [np_B_nil, union_empty]
@@ -464,8 +476,8 @@ private theorem np_supp_side (E : α → Finset (Finset L)) :
       have hFd' : Disjoint (lineages F)
           (lineages (np_B E (N.leaves ++ S.leaves))) := hFd
       rw [np_B_append, lineages_union, disjoint_union_right] at hFd'
-      have key := np_goodSupp_forestUnion (np_supp_side E S (np_ok_right h') F hF hFd'.2)
-        (np_goodSupp_vecMul (np_supp_net E N (np_ok_left h')) b) (by
+      have key := goodSupport_forestUnion (np_supp_side E S (np_ok_right h') F hF hFd'.2)
+        (goodSupport_vecMul (np_supp_net E N (np_ok_left h')) b) (by
           rw [lineages_union, disjoint_union_left]
           exact ⟨hFd'.1, (np_ok_disjoint h').symm⟩)
       have heq : F ∪ np_B E (N.leaves ++ S.leaves) = F ∪ np_B E S.leaves ∪ np_B E N.leaves := by
@@ -475,14 +487,14 @@ private theorem np_supp_side (E : α → Finset (Finset L)) :
         tauto
       simp only [Side.leaves, Side.forestDistOf]
       rw [heq]
-      exact np_goodSupp_vecMul key ℓ
+      exact goodSupport_vecMul key ℓ
 end
 
 private theorem np_sum_single (B : Finset (Finset L)) :
     ∑ G, (Pi.single B 1 : Finset (Finset L) → ℝ) G = 1 := by
   simp
 
-private theorem np_sum_vecMul {μ : Finset (Finset L) → ℝ}
+theorem sum_vecMul_kingmanTransition {μ : Finset (Finset L) → ℝ}
     (hμ : ∀ H, μ H ≠ 0 → IsForest H) (t : ℝ) :
     ∑ G, (μ ᵥ* kingmanTransition t) G = ∑ H, μ H := by
   simp only [vecMul, dotProduct]
@@ -493,7 +505,7 @@ private theorem np_sum_vecMul {μ : Finset (Finset L) → ℝ}
   · rw [h, zero_mul]
   · rw [kingmanTransition_sum (hμ H h), mul_one]
 
-private theorem np_sum_forestUnion (μ ν : Finset (Finset L) → ℝ) :
+theorem sum_forestUnion (μ ν : Finset (Finset L) → ℝ) :
     ∑ G, forestUnion μ ν G = (∑ F, μ F) * ∑ F', ν F' := by
   simp only [forestUnion]
   rw [sum_comm, sum_mul_sum]
@@ -503,7 +515,7 @@ private theorem np_sum_forestUnion (μ ν : Finset (Finset L) → ℝ) :
   simp
 
 omit [Fintype L] [DecidableEq α] in
-private theorem np_sum_powerset_weights (γ : ℝ) (s : Finset (Finset L)) :
+theorem sum_powerset_pow_mul_pow_sdiff (γ : ℝ) (s : Finset (Finset L)) :
     ∑ A ∈ s.powerset, γ ^ #A * (1 - γ) ^ #(s \ A) = 1 := by
   have h := sum_pow_mul_eq_add_pow γ (1 - γ) s
   rw [show γ + (1 - γ) = 1 by ring, one_pow] at h
@@ -517,19 +529,19 @@ private theorem np_sum_net (E : α → Finset (Finset L)) :
   | .tree ℓ₁ N₁ ℓ₂ N₂, h => by
       have h' : np_Ok E (N₁.leaves ++ N₂.leaves) := h
       simp only [Net.forestDistOf]
-      rw [np_sum_forestUnion,
-        np_sum_vecMul (fun H hH => (np_supp_net E N₁ (np_ok_left h') H hH).1.1),
-        np_sum_vecMul (fun H hH => (np_supp_net E N₂ (np_ok_right h') H hH).1.1),
+      rw [sum_forestUnion,
+        sum_vecMul_kingmanTransition (fun H hH => (np_supp_net E N₁ (np_ok_left h') H hH).1.1),
+        sum_vecMul_kingmanTransition (fun H hH => (np_supp_net E N₂ (np_ok_right h') H hH).1.1),
         np_sum_net E N₁ (np_ok_left h'), np_sum_net E N₂ (np_ok_right h'), one_mul]
   | .cycle γ S₁ S₂ ℓ N, h => by
       have h' : np_Ok E (S₁.leaves ++ S₂.leaves ++ N.leaves) := h
       have h12 := np_ok_left h'
       have hd := np_ok_disjoint h'
       rw [np_B_append, lineages_union, disjoint_union_left] at hd
-      have hsupp := np_goodSupp_vecMul (np_supp_net E N (np_ok_right h')) ℓ
+      have hsupp := goodSupport_vecMul (np_supp_net E N (np_ok_right h')) ℓ
       have hμ :
           ∑ F, (N.forestDistOf (fun a => Pi.single (E a) 1) ᵥ* kingmanTransition ℓ) F = 1 := by
-        rw [np_sum_vecMul (fun H hH => (np_supp_net E N (np_ok_right h') H hH).1.1),
+        rw [sum_vecMul_kingmanTransition (fun H hH => (np_supp_net E N (np_ok_right h') H hH).1.1),
           np_sum_net E N (np_ok_right h')]
       simp only [Net.forestDistOf]
       rw [sum_comm]
@@ -541,13 +553,13 @@ private theorem np_sum_net (E : α → Finset (Finset L)) :
       have hw : ∑ A ∈ (roots F).powerset, ∑ G, γ ^ #A * (1 - γ) ^ #(roots F \ A) *
           forestUnion (S₁.forestDistOf (fun a => Pi.single (E a) 1) (forestBelow F A))
             (S₂.forestDistOf (fun a => Pi.single (E a) 1) (forestBelow F (roots F \ A))) G = 1 := by
-        refine (sum_congr rfl fun A hA => ?_).trans (np_sum_powerset_weights γ (roots F))
+        refine (sum_congr rfl fun A hA => ?_).trans (sum_powerset_pow_mul_pow_sdiff γ (roots F))
         have hAr := mem_powerset.1 hA
-        rw [← mul_sum, np_sum_forestUnion,
+        rw [← mul_sum, sum_forestUnion,
           np_sum_side E S₁ (np_ok_left h12) _ (isGoodForest_forestBelow f1)
-            (hd.1.symm.mono_left (f3 ▸ np_lineages_forestBelow_subset F A)),
+            (hd.1.symm.mono_left (f3 ▸ lineages_forestBelow_subset F A)),
           np_sum_side E S₂ (np_ok_right h12) _ (isGoodForest_forestBelow f1)
-            (hd.2.symm.mono_left (f3 ▸ np_lineages_forestBelow_subset F _)),
+            (hd.2.symm.mono_left (f3 ▸ lineages_forestBelow_subset F _)),
           mul_one, mul_one]
       rw [sum_comm, hw, mul_one]
 
@@ -561,14 +573,14 @@ private theorem np_sum_side (E : α → Finset (Finset L)) :
       have hFd' : Disjoint (lineages F)
           (lineages (np_B E (N.leaves ++ S.leaves))) := hFd
       rw [np_B_append, lineages_union, disjoint_union_right] at hFd'
-      have key := np_goodSupp_forestUnion (np_supp_side E S (np_ok_right h') F hF hFd'.2)
-        (np_goodSupp_vecMul (np_supp_net E N (np_ok_left h')) b) (by
+      have key := goodSupport_forestUnion (np_supp_side E S (np_ok_right h') F hF hFd'.2)
+        (goodSupport_vecMul (np_supp_net E N (np_ok_left h')) b) (by
           rw [lineages_union, disjoint_union_left]
           exact ⟨hFd'.1, (np_ok_disjoint h').symm⟩)
       simp only [Side.forestDistOf]
-      rw [np_sum_vecMul (fun H hH => (key H hH).1.1), np_sum_forestUnion,
+      rw [sum_vecMul_kingmanTransition (fun H hH => (key H hH).1.1), sum_forestUnion,
         np_sum_side E S (np_ok_right h') F hF hFd'.2,
-        np_sum_vecMul (fun H hH => (np_supp_net E N (np_ok_left h') H hH).1.1),
+        sum_vecMul_kingmanTransition (fun H hH => (np_supp_net E N (np_ok_left h') H hH).1.1),
         np_sum_net E N (np_ok_left h'), one_mul]
 end
 
@@ -634,11 +646,6 @@ def Net.sampledForest {X : Type u} [DecidableEq X] (s : L → X) (N : Net X) :
   (univ.filter fun l => s l ∈ N.taxa).image fun l => {l}
 
 omit [Fintype L] in
-private theorem np_forestBelow_empty (F : Finset (Finset L)) : forestBelow F ∅ = ∅ := by
-  unfold forestBelow
-  simp
-
-omit [Fintype L] in
 private theorem np_forestBelow_singleton (C : Finset L) : forestBelow {C} {C} = {C} := by
   unfold forestBelow
   simp
@@ -668,11 +675,11 @@ private theorem np_cycle_of_single {X : Type*} [DecidableEq X] (s : L → X) (γ
     Pi.single_eq_same, one_mul]
   rcases hE with rfl | ⟨l, rfl⟩
   · rw [roots_empty, powerset_empty, sum_singleton, sdiff_self,
-      bot_eq_empty, np_forestBelow_empty, card_empty, pow_zero, pow_zero]
+      bot_eq_empty, forestBelow_empty, card_empty, pow_zero, pow_zero]
     ring
   · rw [np_roots_singleton, np_powerset_singleton,
       sum_pair (by simp : (∅ : Finset (Finset L)) ≠ {{l}}), sdiff_empty, sdiff_self,
-      bot_eq_empty, np_forestBelow_empty, np_forestBelow_singleton, card_empty,
+      bot_eq_empty, forestBelow_empty, np_forestBelow_singleton, card_empty,
       card_singleton, pow_zero, pow_one, pow_zero, pow_one]
     ring
 
@@ -680,20 +687,17 @@ private theorem np_cycle_of_single {X : Type*} [DecidableEq X] (s : L → X) (γ
 private def np_T {X : Type*} [DecidableEq X] (s : L → X) (l : List X) : Finset L :=
   univ.filter fun x => s x ∈ l.toFinset
 
-/-- The forest of the singletons of a set of lineages. -/
-private abbrev np_sf (T : Finset L) : Finset (Finset L) :=
-  T.image fun l => {l}
-
 omit [Fintype L] in
-private theorem np_sf_empty : np_sf (∅ : Finset L) = ∅ :=
+private theorem np_sf_empty : singletonsOf (∅ : Finset L) = ∅ :=
   image_empty _
 
 omit [Fintype L] in
-private theorem np_sf_singleton (l : L) : np_sf {l} = {{l}} :=
+private theorem np_sf_singleton (l : L) : singletonsOf {l} = {{l}} :=
   image_singleton _ _
 
 omit [Fintype L] in
-private theorem np_sf_union (T₁ T₂ : Finset L) : np_sf (T₁ ∪ T₂) = np_sf T₁ ∪ np_sf T₂ :=
+private theorem np_sf_union (T₁ T₂ : Finset L) : singletonsOf
+    (T₁ ∪ T₂) = singletonsOf T₁ ∪ singletonsOf T₂ :=
   image_union _ _
 
 private theorem np_T_append {X : Type*} [DecidableEq X] (s : L → X) (l₁ l₂ : List X) :
@@ -707,28 +711,28 @@ private theorem np_T_nil {X : Type*} [DecidableEq X] (s : L → X) : np_T s [] =
   simp [np_T]
 
 private theorem np_sampledAt_eq {X : Type*} [DecidableEq X] (s : L → X) (x : X) :
-    sampledAt s x = np_sf (np_T s [x]) := by
-  unfold sampledAt np_sf np_T
+    sampledAt s x = singletonsOf (np_T s [x]) := by
+  unfold sampledAt singletonsOf np_T
   congr 1
   ext l
   simp
 
 private theorem np_kT_sf {T : Finset L} (h : #T ≤ 1) (t : ℝ) :
-    Pi.single (np_sf T) 1 ᵥ* kingmanTransition t = Pi.single (np_sf T) 1 :=
+    Pi.single (singletonsOf T) 1 ᵥ* kingmanTransition t = Pi.single (singletonsOf T) 1 :=
   single_vecMul_kingmanTransition (isGoodForest_singletons T).1
     ((card_le_card (roots_subset _)).trans (card_image_le.trans h)) t
 
 private theorem np_kT_row_sf {T : Finset L} (h : #T ≤ 1) (t : ℝ) :
-    kingmanTransition t (np_sf T) = Pi.single (np_sf T) 1 := by
+    kingmanTransition t (singletonsOf T) = Pi.single (singletonsOf T) 1 := by
   have := np_kT_sf h t
   rwa [single_one_vecMul, row_apply'] at this
 
 mutual
 private theorem np_one_net {X : Type*} [DecidableEq X] (s : L → X) :
     ∀ N : Net X, #(np_T s N.leaves) ≤ 1 →
-      N.forestDist s = Pi.single (np_sf (np_T s N.leaves)) 1
+      N.forestDist s = Pi.single (singletonsOf (np_T s N.leaves)) 1
   | .leaf x, _ => by
-      show (fun G => if G = sampledAt s x then 1 else 0) = Pi.single (np_sf (np_T s [x])) 1
+      show (fun G => if G = sampledAt s x then 1 else 0) = Pi.single (singletonsOf (np_T s [x])) 1
       rw [← np_sampledAt_eq]
       funext G
       rw [Pi.single_apply]
@@ -748,7 +752,8 @@ private theorem np_one_net {X : Type*} [DecidableEq X] (s : L → X) :
         rw [np_T_append, np_T_append]
       rw [hT] at h ⊢
       have hN : #(np_T s N.leaves) ≤ 1 := (card_le_card subset_union_right).trans h
-      have hE : np_sf (np_T s N.leaves) = ∅ ∨ ∃ l, np_sf (np_T s N.leaves) = {{l}} := by
+      have hE : singletonsOf (np_T s N.leaves) = ∅ ∨ ∃ l,
+          singletonsOf (np_T s N.leaves) = {{l}} := by
         rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hN with h0 | h1
         · left
           rw [card_eq_zero.1 h0, np_sf_empty]
@@ -782,7 +787,7 @@ private theorem np_one_net {X : Type*} [DecidableEq X] (s : L → X) :
 
 private theorem np_one_side {X : Type*} [DecidableEq X] (s : L → X) :
     ∀ (S : Side X) (T₀ : Finset L), #(T₀ ∪ np_T s S.leaves) ≤ 1 →
-      S.forestDist s (np_sf T₀) = Pi.single (np_sf (T₀ ∪ np_T s S.leaves)) 1
+      S.forestDist s (singletonsOf T₀) = Pi.single (singletonsOf (T₀ ∪ np_T s S.leaves)) 1
   | .hyb ℓ, T₀, h => by
       have hT : np_T s (Side.hyb ℓ : Side X).leaves = ∅ := np_T_nil s
       rw [hT, union_empty] at h ⊢
@@ -811,6 +816,17 @@ theorem Net.forestDist_of_card_le_one {X : Type u} [DecidableEq X] (N : Net X) (
     (h : #(univ.filter fun l => s l ∈ N.taxa) ≤ 1) :
     N.forestDist s = Pi.single (N.sampledForest s) 1 :=
   np_one_net s N h
+
+/-- If exactly one lineage `k` is sampled from the taxa of `N`, it leaves the edge above `N`
+alone. -/
+theorem Net.forestDist_vecMul_single {X : Type u} [DecidableEq X] (N : Net X) (s : L → X) {k : L}
+    (hT : (univ.filter fun l => s l ∈ N.taxa) = {k}) (b : ℝ) :
+    N.forestDist s ᵥ* kingmanTransition b = Pi.single {{k}} 1 := by
+  rw [Net.forestDist_of_card_le_one N s (by rw [hT, card_singleton])]
+  have hF : N.sampledForest s = singletonsOf {k} := by
+    unfold Net.sampledForest
+    rw [hT]
+  rw [hF, np_kT_sf (by rw [card_singleton]), np_sf_singleton]
 
 /-- A cycle whose hybrid node receives (deterministically) at most one lineage: the lineage
 takes the side `S₁` with probability `γ` and the side `S₂` with probability `1 - γ`. -/

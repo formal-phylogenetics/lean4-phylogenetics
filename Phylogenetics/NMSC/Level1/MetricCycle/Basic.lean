@@ -30,6 +30,13 @@ theorem pathLen_add (w : ℕ → ℝ) {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤
     pathLen w a c = pathLen w a b + pathLen w b c :=
   (Finset.sum_Ico_consecutive w hab hbc).symm
 
+/-- The probabilities `exp (-pathLen w a c)` of no coalescence along consecutive paths multiply.
+From lean4-snaq (`Snaq/Identifiability/Closed.lean`, `exp_pathLen_trans`),
+<https://github.com/formal-phylogenetics>. -/
+theorem exp_neg_pathLen_add (w : ℕ → ℝ) {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c) :
+    Real.exp (-pathLen w a c) = Real.exp (-pathLen w a b) * Real.exp (-pathLen w b c) := by
+  rw [pathLen_add w hab hbc, neg_add, Real.exp_add]
+
 theorem pathLen_self (w : ℕ → ℝ) (a : ℕ) : pathLen w a a = 0 := by
   simp [pathLen]
 
@@ -138,10 +145,12 @@ private theorem mb_pathCF_pos (Ω : MetricCycle d) {a b c e : ℕ} (ha : a ≤ d
     (max (max (min a b) (min c e)) (min (max a b) (max c e))))
   split_ifs <;> linarith
 
-private theorem mb_toRightEnd_le {x : ℕ} (hx : x < d) : toRightEnd d x ≤ d := by
+/-- `toRightEnd d` sends the positions of a cycle of size `d` into `[0, d]`. -/
+theorem toRightEnd_le {x : ℕ} (hx : x < d) : toRightEnd d x ≤ d := by
   unfold toRightEnd; split_ifs <;> omega
 
-private theorem mb_toRightEnd_ne {x y : ℕ} (hx : x < d) (hy : y < d) (hxy : x ≠ y) :
+/-- `toRightEnd d` is injective on the positions of a cycle of size `d`. -/
+theorem toRightEnd_ne {x y : ℕ} (hx : x < d) (hy : y < d) (hxy : x ≠ y) :
     toRightEnd d x ≠ toRightEnd d y := by
   unfold toRightEnd; split_ifs <;> omega
 
@@ -154,10 +163,10 @@ theorem cycleCF_pos (Ω : MetricCycle d) {a b c e : ℕ} (ha : a < d) (hb : b < 
   · exact add_pos
       (mul_pos Ω.γ_pos (mb_pathCF_pos Ω ha.le hb.le hc.le he.le hab hac hae hbc hbe hce))
       (mul_pos (sub_pos.mpr Ω.γ_lt_one)
-        (mb_pathCF_pos Ω (mb_toRightEnd_le ha) (mb_toRightEnd_le hb) (mb_toRightEnd_le hc)
-          (mb_toRightEnd_le he) (mb_toRightEnd_ne ha hb hab) (mb_toRightEnd_ne ha hc hac)
-          (mb_toRightEnd_ne ha he hae) (mb_toRightEnd_ne hb hc hbc) (mb_toRightEnd_ne hb he hbe)
-          (mb_toRightEnd_ne hc he hce)))
+        (mb_pathCF_pos Ω (toRightEnd_le ha) (toRightEnd_le hb) (toRightEnd_le hc)
+          (toRightEnd_le he) (toRightEnd_ne ha hb hab) (toRightEnd_ne ha hc hac)
+          (toRightEnd_ne ha he hae) (toRightEnd_ne hb hc hbc) (toRightEnd_ne hb he hbe)
+          (toRightEnd_ne hc he hce)))
   · exact mb_pathCF_pos Ω ha.le hb.le hc.le he.le hab hac hae hbc hbe hce
 
 end Phylogenetics

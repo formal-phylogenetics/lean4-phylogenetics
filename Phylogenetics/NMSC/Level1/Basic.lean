@@ -12,12 +12,23 @@ The facts about forests and about Kingman's coalescent (`Phylogenetics.MSC`,
 `Phylogenetics.Coalescent`) that the network coalescent needs.
 
 * `Phylogenetics.unionKernel ν`: the kernel that adds an independent forest with distribution `ν`,
-  so that `forestUnion μ ν = μ ᵥ* unionKernel ν`.
+  so that `forestUnion μ ν = μ ᵥ* unionKernel ν`; `forestUnion` is bilinear and commutative.
+* `Phylogenetics.singletonsOf T`: the forest of the singletons of a set `T` of lineages, and the
+  lineages sampled at a taxon (`Phylogenetics.lineages_sampledAt`).
 * Kingman's coalescent: a forest with at most one root does not change; a forest with two
   roots merges them within time `t` with probability `1 - e^{-t}`.
 * `Phylogenetics.quartetScore`: the probability of the split `{0, 1} | {2, 3}` as a function of a
   forest of at least three of four lineages, when the forest determines it or when the lineages are
-  treated symmetrically afterwards (see `Phylogenetics.NiceKernel.score`). -/
+  treated symmetrically afterwards (see `Phylogenetics.NiceKernel.score`).
+
+## Sources
+
+`forestUnion_add_right`, `forestUnion_smul_right` and `le_forestUnion` come from lean4-snaq
+(`Snaq/Components/Top.lean`, `Snaq/Identifiability/Positivity.lean`), `forestBelow_self` from
+lean4-snaq (`Snaq/Identifiability/Separation.lean`) and lean4-camus
+(`Camus/External/NMSC/Pattern.lean`), and `roots_pair` from lean4-allman2023
+(`Allman2023/FourTaxa/KernelBounds.lean`) and lean4-snaq (`Snaq/Quartets/Displayed.lean`),
+<https://github.com/formal-phylogenetics>. -/
 
 @[expose] public noncomputable section
 
@@ -27,9 +38,57 @@ open Finset Matrix
 
 variable {L : Type*} [Fintype L] [DecidableEq L]
 
+/-! ### Forests of singletons -/
 
+omit [Fintype L] in
+/-- The forest of the singletons of a set of lineages. -/
+abbrev singletonsOf (T : Finset L) : Finset (Finset L) :=
+  T.image fun l => {l}
 
+omit [Fintype L] in
+theorem card_eq_one_of_mem_singletonsOf {T : Finset L} {D : Finset L} (hD : D ∈ singletonsOf T) :
+    #D = 1 := by
+  obtain ⟨l, -, rfl⟩ := mem_image.1 hD
+  exact card_singleton l
 
+theorem roots_singletonsOf (T : Finset L) : roots (singletonsOf T) = singletonsOf T := by
+  refine subset_antisymm (roots_subset _) fun A hA =>
+    mem_roots.2 ⟨hA, fun B hB hAB => ?_⟩
+  obtain ⟨l, -, rfl⟩ := mem_image.1 hA
+  obtain ⟨m, -, rfl⟩ := mem_image.1 hB
+  rw [singleton_subset_singleton.1 hAB]
+
+/-- The lineages sampled at the taxon `x`. -/
+theorem lineages_sampledAt {X : Type*} [DecidableEq X] (s : L → X) (x : X) :
+    lineages (sampledAt s x) = univ.filter fun l => s l = x :=
+  lineages_image_singleton _
+
+omit [Fintype L] in
+/-- The part of a forest below no cluster is empty. -/
+theorem forestBelow_empty (F : Finset (Finset L)) : forestBelow F ∅ = ∅ := by
+  unfold forestBelow
+  simp
+
+omit [Fintype L] in
+/-- Every cluster of a forest is below a cluster of the forest. -/
+theorem forestBelow_self (F : Finset (Finset L)) : forestBelow F F = F := by
+  ext B
+  simp only [forestBelow, mem_filter, and_iff_left_iff_imp]
+  exact fun h => ⟨B, h, subset_rfl⟩
+
+/-- The roots of the forest of two distinct singletons are the two singletons. -/
+theorem roots_pair {a b : L} (hab : a ≠ b) : roots ({{a}, {b}} : Finset (Finset L)) = {{a},
+    {b}} := by
+  ext A
+  simp only [mem_roots, mem_insert, mem_singleton]
+  constructor
+  · exact fun h => h.1
+  · refine fun h => ⟨h, fun B hB hAB => ?_⟩
+    rcases h with rfl | rfl <;> rcases hB with rfl | rfl
+    · rfl
+    · exact absurd (singleton_subset_singleton.1 hAB) hab
+    · exact absurd (singleton_subset_singleton.1 hAB) hab.symm
+    · rfl
 
 theorem relabel_sampledAt {X : Type*} [DecidableEq X] (σ : Equiv.Perm L) (s : L → X) (x : X) :
     relabelFamily σ (sampledAt s x) = sampledAt (s ∘ σ.symm) x := by
@@ -98,6 +157,42 @@ theorem forestUnion_smul_left (c : ℝ) (μ ν : Finset (Finset L) → ℝ) :
   refine sum_congr rfl fun F _ => sum_congr rfl fun F' _ => ?_
   split_ifs <;> ring
 
+theorem forestUnion_add_right (μ ν ν' : Finset (Finset L) → ℝ) :
+    forestUnion μ (ν + ν') = forestUnion μ ν + forestUnion μ ν' := by
+  rw [forestUnion_comm, forestUnion_add_left, forestUnion_comm ν, forestUnion_comm ν']
+
+theorem forestUnion_smul_right (c : ℝ) (μ ν : Finset (Finset L) → ℝ) :
+    forestUnion μ (c • ν) = c • forestUnion μ ν := by
+  rw [forestUnion_comm, forestUnion_smul_left, forestUnion_comm ν]
+
+theorem forestUnion_vecMul_left (μ ν : Finset (Finset L) → ℝ)
+    (M : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ) :
+    forestUnion (μ ᵥ* M) ν = μ ᵥ* (M * unionKernel ν) := by
+  rw [forestUnion_eq_vecMul, vecMul_vecMul]
+
+theorem forestUnion_vecMul_right (μ ν : Finset (Finset L) → ℝ)
+    (M : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ) :
+    forestUnion ν (μ ᵥ* M) = μ ᵥ* (M * unionKernel ν) := by
+  rw [forestUnion_comm, forestUnion_vecMul_left]
+
+/-- With nonnegative distributions, each pair of forests bounds the union of independent forests
+below. -/
+theorem le_forestUnion {μ ν : Finset (Finset L) → ℝ} (hμ : ∀ F, 0 ≤ μ F) (hν : ∀ F, 0 ≤ ν F)
+    (F F' : Finset (Finset L)) : μ F * ν F' ≤ forestUnion μ ν (F ∪ F') := by
+  unfold forestUnion
+  have hterm : ∀ F₀ F₁ : Finset (Finset L),
+      0 ≤ if F₀ ∪ F₁ = F ∪ F' then μ F₀ * ν F₁ else 0 := fun F₀ F₁ => by
+    split_ifs
+    · exact mul_nonneg (hμ _) (hν _)
+    · exact le_rfl
+  calc μ F * ν F' = if F ∪ F' = F ∪ F' then μ F * ν F' else 0 := by simp
+    _ ≤ ∑ F₁, if F ∪ F₁ = F ∪ F' then μ F * ν F₁ else 0 :=
+        single_le_sum (f := fun F₁ => if F ∪ F₁ = F ∪ F' then μ F * ν F₁ else 0)
+          (fun F₁ _ => hterm F F₁) (mem_univ F')
+    _ ≤ ∑ F₀, ∑ F₁, if F₀ ∪ F₁ = F ∪ F' then μ F₀ * ν F₁ else 0 :=
+        single_le_sum (f := fun F₀ => ∑ F₁, if F₀ ∪ F₁ = F ∪ F' then μ F₀ * ν F₁ else 0)
+          (fun F₀ _ => sum_nonneg fun F₁ _ => hterm F₀ F₁) (mem_univ F)
+
 /-! ### Kingman's coalescent -/
 
 
@@ -107,7 +202,8 @@ theorem single_vecMul_kingmanTransition {F : Finset (Finset L)} (hF : IsForest F
     (h : #(roots F) ≤ 1) (t : ℝ) :
     Pi.single F 1 ᵥ* kingmanTransition t = Pi.single F 1 := by
   ext G
-  rw [single_one_vecMul, row_apply, kingmanTransition_of_card_roots_le_one hF h t G, Pi.single_apply]
+  rw [single_one_vecMul, row_apply, kingmanTransition_of_card_roots_le_one hF h t G,
+      Pi.single_apply]
 
 /-- A forest with two roots `A ≠ B` keeps them apart for a time `t` with probability `e^{-t}`, and
 otherwise merges them. -/
@@ -185,7 +281,7 @@ def quartetScore (F : Finset (Finset (Fin 4))) : ℝ :=
   else if ∃ C ∈ F, #C = 2 then 0 else 1 / 3
 
 /-- A good forest with a cluster of three lineages has a cluster of two lineages. -/
-private theorem np_exists_card_two_of_three {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
+theorem IsGoodForest.exists_card_two_of_three {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
     {D : Finset (Fin 4)} (hD : D ∈ G) (hD3 : #D = 3) : ∃ C ∈ G, #C = 2 := by
   obtain ⟨E, hE, E', hE', hEE', hEU⟩ := hG.2 D hD (by omega)
   have hc := card_union_of_disjoint hEE'
@@ -197,7 +293,7 @@ private theorem np_exists_card_two_of_three {G : Finset (Finset (Fin 4))} (hG : 
   · exact ⟨E', hE', by omega⟩
 
 /-- A complete good tree on the four lineages has a cluster of two lineages. -/
-private theorem np_exists_card_two {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
+theorem IsGoodForest.exists_card_two {G : Finset (Finset (Fin 4))} (hG : IsGoodForest G)
     (huniv : (univ : Finset (Fin 4)) ∈ G) : ∃ C ∈ G, #C = 2 := by
   obtain ⟨B, hB, C, hC, hBC, hU⟩ := hG.2 univ huniv (by simp)
   have hc := card_union_of_disjoint hBC
@@ -207,8 +303,8 @@ private theorem np_exists_card_two {G : Finset (Finset (Fin 4))} (hG : IsGoodFor
   by_cases h2 : #B = 2
   · exact ⟨B, hB, h2⟩
   by_cases h3 : #B = 3
-  · exact np_exists_card_two_of_three hG hB h3
-  · exact np_exists_card_two_of_three hG hC (by omega)
+  · exact hG.exists_card_two_of_three hB h3
+  · exact hG.exists_card_two_of_three hC (by omega)
 
 /-- On a complete good tree on the four lineages, the score is the indicator of the split
 `{0, 1} | {2, 3}` in the unrooted tree. -/
@@ -227,6 +323,6 @@ theorem quartetScore_eq_of_univ_mem {G : Finset (Finset (Fin 4))} (hG : IsGoodFo
   split_ifs with h1 h2
   · rfl
   · rfl
-  · exact absurd (np_exists_card_two hG huniv) h2
+  · exact absurd (hG.exists_card_two huniv) h2
 
 end Phylogenetics
