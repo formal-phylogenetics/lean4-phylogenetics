@@ -20,8 +20,14 @@ The four-lineage analysis at a cut edge, from sampling consistency
 
 * `exchangeability`: `CutExchangeable`, the exchangeability of Ané et al. (2024).
 * `cut_alternatives`: on a cut-edge split of the induced network, the two alternatives have equal
-  concordance factors.
+  concordance factors; `cherryMass_alternatives_at` and `nmscCF_alternatives_at` state it at an edge
+  that dominates a cherry of the quartet, the other cherry not being below it.
 * `trivial_uniform`: on a trivial 4-blob, all three concordance factors are `1/3`.
+
+## Sources
+
+`cherryMass_alternatives_at` and `nmscCF_alternatives_at` have the names of lean4-allman2023
+(`Allman2023/FourTaxa/Theorem1a.lean`), <https://github.com/formal-phylogenetics>.
 
 ## References
 
@@ -439,8 +445,12 @@ private theorem eq_of_mem_of_card_two {α : Type*} [DecidableEq α] {S : Finset 
     | exact absurd rfl hab
     | exact absurd rfl hca
 
-/-- The analysis at a cut edge dominating the cherry `P`, the other cherry not being below it. -/
-private theorem cut_alternatives_aux (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ)
+/-- **The analysis at an edge `e` dominating the cherry `P`**, the other cherry not being below it:
+the two alternatives of `s` have equal masses. If the two lineages of `P` have coalesced at the top
+of `e`, the mass of each alternative is `0`. Otherwise the forest at the top of `e` is the two
+lineages of `P`, and swapping them fixes what is injected at `source e` and exchanges the
+alternatives. -/
+theorem cherryMass_alternatives_at (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ)
     (hρ : 0 ≤ ρ ∧ ρ ≤ 1) (s : QuartetTree X) {P : Finset X} (hP : P ∈ s.val) {e : E}
     (hd : ∀ x ∈ P, N.Dominates e x) (hn : ∀ x ∈ s.taxa, x ∉ P → ¬ N.IsBelow e x)
     {r r' : QuartetTree X} (hr : r ∈ s.alternatives) (hr' : r' ∈ s.alternatives) :
@@ -545,6 +555,17 @@ private theorem cut_alternatives_aux (hN : N.IsPhylogenetic) (hθ : N.IsMetric �
     conv_rhs => rw [← hsym]
     exact (cherryMass_relabel π _ r).symm
 
+/-- At an edge dominating the cherry `P`, with the other cherry not below it, the two alternatives
+of `s` have equal concordance factors. -/
+theorem nmscCF_alternatives_at (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ) (hρ : 0 ≤ ρ ∧ ρ ≤ 1)
+    (s : QuartetTree X) {P : Finset X} (hP : P ∈ s.val) {e : E}
+    (hd : ∀ x ∈ P, N.Dominates e x) (hn : ∀ x ∈ s.taxa, x ∉ P → ¬ N.IsBelow e x)
+    {r r' : QuartetTree X} (hr : r ∈ s.alternatives) (hr' : r' ∈ s.alternatives) :
+    nmscCF N θ ρ r = nmscCF N θ ρ r' := by
+  rw [nmscCF_eq_cherryMass hN hθ hρ r, nmscCF_eq_cherryMass hN hθ hρ r',
+    (QuartetTree.mem_alternatives.1 hr).1, (QuartetTree.mem_alternatives.1 hr').1]
+  exact cherryMass_alternatives_at hN hθ hρ s hP hd hn hr hr'
+
 /-- On a cut-edge split of the network induced on the taxa of `s`, the two alternatives of `s` have
 equal concordance factors. -/
 theorem cut_alternatives (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ) (hρ : 0 ≤ ρ ∧ ρ ≤ 1)
@@ -556,10 +577,10 @@ theorem cut_alternatives (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ) (hρ : 0 
   obtain ⟨B, hB, hcut⟩ := hs
   have hc : ∀ x, x ∈ s.taxa ∧ x ∉ B ↔ x ∈ s.taxa \ B := fun x => by simp
   obtain ⟨e, ⟨-, hd, hn⟩ | ⟨-, hd, hn⟩⟩ := (hasCutSplitOn_iff_separates hN _ _).1 hcut
-  · refine cut_alternatives_aux hN hθ hρ s hB (e := e) (fun x hx => hd x ?_)
+  · refine cherryMass_alternatives_at hN hθ hρ s hB (e := e) (fun x hx => hd x ?_)
       (fun x hx hxB => hn x ⟨hx, hxB⟩) hr hr'
     exact ⟨s.subset_taxa hB hx, hx⟩
-  · refine cut_alternatives_aux hN hθ hρ s (s.sdiff_mem hB) (e := e)
+  · refine cherryMass_alternatives_at hN hθ hρ s (s.sdiff_mem hB) (e := e)
       (fun x hx => hd x ⟨(mem_sdiff.1 hx).1, (mem_sdiff.1 hx).2⟩)
       (fun x hx hxB => hn x ⟨hx, ?_⟩) hr hr'
     by_contra hxn
