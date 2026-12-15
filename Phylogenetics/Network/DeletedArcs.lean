@@ -286,6 +286,16 @@ theorem isBelowOff_insert_iff {k e : E} {x : X}
 @[deprecated (since := "2026-12-14")]
 alias target_ne_root_of_isPhylogenetic := IsPhylogenetic.target_ne_root
 
+/-- A taxon reaches only itself.
+
+From lean4-allman2023 (`Allman2023/LargeNetworks/CycleLemma.lean`,
+`Allman2023/MainResult/TrivialEdges.lean`) and lean4-banos2019 (`Banos2019/Quartet/Trees.lean`),
+<https://github.com/formal-phylogenetics>. -/
+theorem eq_of_leaf_reaches (hN : N.IsPhylogenetic) {x : X} {v : V}
+    (h : N.graph.Reaches (N.leaf x) v) : v = N.leaf x := by
+  have : Finite E := hN.finite_arcs
+  exact N.graph.eq_of_reaches_of_outdegree_eq_zero h ((hN.leaves _).mpr ⟨x, rfl⟩)
+
 /-- A taxon is a sink. -/
 theorem eq_of_leaf_reachesOff_leaf (hN : N.IsPhylogenetic) {x y : X}
     (h : N.ReachesOff D (N.leaf x) (N.leaf y)) : y = x := by
@@ -366,6 +376,17 @@ def IsTreelikeOff (q : Finset X) : Prop :=
   ∃ s ∈ treesOn q, ∃ e, N.SplitOffAt D e s
 
 variable {N D}
+
+omit [Fintype X] in
+/-- Deleting more arcs keeps a split.
+
+From lean4-allman2023 (`Allman2023/FourTaxa/GenericCF.lean`, `splitOffAt_mono`),
+<https://github.com/formal-phylogenetics>. -/
+theorem SplitOffAt.mono {D' : Set E} (hDD : D ⊆ D') {e : E} {s : QuartetTree X}
+    (hs : N.SplitOffAt D e s) : N.SplitOffAt D' e s := by
+  obtain ⟨P, hP, hdom, hnb⟩ := hs
+  exact ⟨P, hP, fun x hx hr => hdom x hx (hr.mono (Set.insert_subset_insert hDD)),
+    fun x hx hb => hnb x hx ⟨fun h => hb.1 (hDD h), hb.2.mono hDD⟩⟩
 
 omit [Fintype X] [DecidableEq X] in
 theorem reachesOff_empty_iff {u v : V} : N.ReachesOff ∅ u v ↔ N.graph.Reaches u v := by

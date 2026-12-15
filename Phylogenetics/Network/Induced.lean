@@ -532,6 +532,25 @@ theorem suppress_reaches_of_reaches (hN : N.IsPhylogenetic) (u v : {v // ¬ N.Is
     Subtype.ext (chainEnd_eq_self hN v.2)
   rwa [heq] at this
 
+/-- A path of the suppressed network is a path of the network.
+
+From lean4-allman2023 (`Allman2023/Networks/InducedTransfer.lean`) and lean4-banos2019
+(`Banos2019/Quartet/Trees.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem reaches_of_suppress_reaches (hN : N.IsPhylogenetic) {u v : {v // ¬ N.IsChainVertex v}}
+    (h : (N.suppress hN).graph.Reaches u v) : N.graph.Reaches u.1 v.1 := by
+  induction h with
+  | refl => exact .refl
+  | @tail a b _ hab ih =>
+    obtain ⟨e, rfl, rfl⟩ := hab
+    exact (ih.tail ⟨e.1, rfl, rfl⟩).trans (chainReach_chainEnd hN _).reaches
+
+/-- Paths between the vertices that suppression keeps are the same in both networks.
+
+From lean4-banos2019 (`Banos2019/Quartet/Trees.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem suppress_reaches_iff (hN : N.IsPhylogenetic) (u v : {v // ¬ N.IsChainVertex v}) :
+    (N.suppress hN).graph.Reaches u v ↔ N.graph.Reaches u.1 v.1 :=
+  ⟨reaches_of_suppress_reaches hN, suppress_reaches_of_reaches hN u v⟩
+
 /-- Two arcs from outside chains, whose chains end at a vertex of indegree one, are the same arc. -/
 theorem arc_eq_of_chainReach {e e' : E} {w : V} (he : ¬ N.IsChainVertex (N.graph.source e))
     (he' : ¬ N.IsChainVertex (N.graph.source e')) (h : N.ChainReach (N.graph.target e) w)
