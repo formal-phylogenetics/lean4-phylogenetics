@@ -106,17 +106,17 @@ the collection at one commit, the train:
 | --- | --- |
 | Lean | `leanprover/lean4:v4.37.0-rc1` |
 | Mathlib | `v4.37.0-rc1` |
-| Phylogenetics | [`10b6350`](https://github.com/formal-phylogenetics/lean4-phylogenetics/commit/10b63503e039bd264af3d7a6f9b680b67d77fb00) |
-| PhyloAlignment | [`de173ba`](https://github.com/formal-phylogenetics/lean4-phylo-alignment/commit/de173bab14e7cb04129e19161fa5bf14b5d9516d) |
-| PhyloGeneTree | [`c653485`](https://github.com/formal-phylogenetics/lean4-phylo-gene-tree/commit/c6534851da2744364fbdd1e488eace9c2afb5459) |
-| PhyloSpeciesTree | [`a17e78c`](https://github.com/formal-phylogenetics/lean4-phylo-species-tree/commit/a17e78c669d5556d32e2b36f910fc87feedc45fc) |
-| PhyloNetwork | [`b50faaf`](https://github.com/formal-phylogenetics/lean4-phylo-network/commit/b50faaff58b25bb82738ceda317768bdbd857111) |
-| TreeOfBlobs | [`7cd38af`](https://github.com/formal-phylogenetics/lean4-phylo-tree-of-blobs/commit/7cd38af93087fc41c305e27e19011d25f429d783) |
-| PhyloCombinatorics | [`f050351`](https://github.com/formal-phylogenetics/lean4-phylo-combinatorics/commit/f0503510a53780d715db5fc5ab7628b8a634886e) |
-| PhyloAlgebraic | [`cf12c92`](https://github.com/formal-phylogenetics/lean4-phylo-algebraic/commit/cf12c9283e53cfb96e513d0bb48baab468a899a6) |
-| PhyloStatistics | [`fe71740`](https://github.com/formal-phylogenetics/lean4-phylo-statistics/commit/fe71740ce67607490b79e0d48b30071b810f95e8) |
-| PhyloGeometry | [`89b4943`](https://github.com/formal-phylogenetics/lean4-phylo-geometry/commit/89b49438b268105eabb6843bc800a4f2c832f5ee) |
-| PhyloPlacement | [`994f5ab`](https://github.com/formal-phylogenetics/lean4-phylo-placement/commit/994f5ababb6d3c540b31e9002b6a14dadb8ca4c6) |
+| Phylogenetics | [`20f3611`](https://github.com/formal-phylogenetics/lean4-phylogenetics/commit/20f36114cc17a2e4a40c12185693c7ceef19c1ce) |
+| PhyloAlignment | [`1a96441`](https://github.com/formal-phylogenetics/lean4-phylo-alignment/commit/1a964416df41cfbf761e687306a589eb52ff6633) |
+| PhyloGeneTree | [`c059288`](https://github.com/formal-phylogenetics/lean4-phylo-gene-tree/commit/c059288b8fd68283c83338a31c0e577175050de7) |
+| PhyloSpeciesTree | [`6be69a3`](https://github.com/formal-phylogenetics/lean4-phylo-species-tree/commit/6be69a39744ff9ba30fc134e18789378dd3ad454) |
+| PhyloNetwork | [`6aed3ba`](https://github.com/formal-phylogenetics/lean4-phylo-network/commit/6aed3ba9d8bad383dbc1d65da8eb1ca54e4ef6aa) |
+| TreeOfBlobs | [`7063fc7`](https://github.com/formal-phylogenetics/lean4-phylo-tree-of-blobs/commit/7063fc7b1fc63446045324210ffbed01bec0950c) |
+| PhyloCombinatorics | [`221192e`](https://github.com/formal-phylogenetics/lean4-phylo-combinatorics/commit/221192e1a2a268b17eefbd62e93396a42546ad81) |
+| PhyloAlgebraic | [`ce417dc`](https://github.com/formal-phylogenetics/lean4-phylo-algebraic/commit/ce417dc6184bded95133f696e8c1200810153690) |
+| PhyloStatistics | [`b722bc0`](https://github.com/formal-phylogenetics/lean4-phylo-statistics/commit/b722bc07e5a3233b310f35912d6ac89e52e1a1ac) |
+| PhyloGeometry | [`f7b067d`](https://github.com/formal-phylogenetics/lean4-phylo-geometry/commit/f7b067daf1aa1be446dadac16d64232d8635fd35) |
+| PhyloPlacement | [`f8700df`](https://github.com/formal-phylogenetics/lean4-phylo-placement/commit/f8700df98c8dc4ec5bb9e07ebdbac5ea97c9328f) |
 
 <!-- END collection:train -->
 
