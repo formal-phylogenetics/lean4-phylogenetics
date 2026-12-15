@@ -27,6 +27,7 @@ public import Phylogenetics.Computation.ThreeTaxa
 public import Phylogenetics.Computation.Toolkit
 public import Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 public import Phylogenetics.ForMathlib.Analysis.MatrixExponential
+public import Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Phylogenetics.ForMathlib.Data.Fin.Basic
 public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
 public import Phylogenetics.ForMathlib.Data.Finset.Basic

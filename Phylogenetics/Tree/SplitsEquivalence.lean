@@ -75,8 +75,8 @@ theorem reachable_of_three (hT : T.IsTree) {e : Sym2 W} (he : e ∈ T.edgeSet) (
     (T.deleteEdges {e}).Reachable u v ∨ (T.deleteEdges {e}).Reachable u z ∨ (T.deleteEdges {e}).Reachable v z := by
   induction e using Sym2.ind with
   | _ a b =>
-    rcases reachable_deleteEdges_or hT.1 a b u with h₁ | h₁ <;> rcases reachable_deleteEdges_or hT.1 a b v with h₂ | h₂ <;>
-      rcases reachable_deleteEdges_or hT.1 a b z with h₃ | h₃
+    rcases hT.1.reachable_or_reachable_deleteEdges a b u with h₁ | h₁ <;> rcases hT.1.reachable_or_reachable_deleteEdges a b v with h₂ | h₂ <;>
+      rcases hT.1.reachable_or_reachable_deleteEdges a b z with h₃ | h₃
     · exact Or.inl (h₁.symm.trans h₂)
     · exact Or.inl (h₁.symm.trans h₂)
     · exact Or.inr (Or.inl (h₁.symm.trans h₃))
@@ -270,13 +270,13 @@ theorem exists_orient_eq (hX : IsXTree T φ) {O : Set (Set X)} (hsub : O ⊆ spl
       induction e using Sym2.ind with
       | _ a b =>
         have hab : T.Adj a b := he
-        rcases reachable_deleteEdges_or hT.1 a b w with h | h
+        rcases hT.1.reachable_or_reachable_deleteEdges a b w with h | h
         · exact ⟨a, b, rfl, hab, h⟩
         · exact ⟨b, a, Sym2.eq_swap, hab.symm, h⟩
     by_cases hwa : w = a
     · subst hwa
       exact ⟨b, hab, he, hbad⟩
-    · obtain ⟨n, hn, hna⟩ := exists_adj_reachable_deleteEdges hT.1 hwa
+    · obtain ⟨n, hn, hna⟩ := hT.1.exists_adj_reachable_deleteEdges hwa
       refine ⟨n, hn, hn, fun hin => ?_⟩
       have hab' := not_reachable_deleteEdges hT.2 hab
       have hbO : sideOf T φ s(a, b) b ∈ O := by
@@ -328,7 +328,7 @@ theorem exists_orient_eq (hX : IsXTree T φ) {O : Set (Set X)} (hsub : O ⊆ spl
 theorem orient_injective (hX : IsXTree T φ) {u v : W} (h : orient T φ u = orient T φ v) : u = v := by
   by_contra hne
   have hT := hX.isTree
-  obtain ⟨n, hn, hnv⟩ := exists_adj_reachable_deleteEdges hT.1 hne
+  obtain ⟨n, hn, hnv⟩ := hT.1.exists_adj_reachable_deleteEdges hne
   have hnr := not_reachable_deleteEdges hT.2 hn
   have huv : ¬ (T.deleteEdges {s(u, n)}).Reachable u v := fun h' => hnr (h'.trans hnv.symm)
   have h₁ : sideOf T φ s(u, n) u ∈ orient T φ v := h ▸ sideOf_mem_orient hn u
@@ -365,9 +365,9 @@ theorem orient_adj (hX : IsXTree T φ) (hX' : IsXTree T' φ') {f : W → W'} (hf
         exact sideOf_mem_orient hd v
       rw [← hdeq] at h₃
       exact not_compl_mem_orient hX v h₃ h₂
-  obtain ⟨n₁, hn₁, hn₁v⟩ := exists_adj_reachable_deleteEdges hT'.1 hne
+  obtain ⟨n₁, hn₁, hn₁v⟩ := hT'.1.exists_adj_reachable_deleteEdges hne
   have hn₁ne : n₁ ≠ f v := fun h => hna (h ▸ hn₁)
-  obtain ⟨n₂, hn₂, hn₂v⟩ := exists_adj_reachable_deleteEdges hT'.1 hn₁ne
+  obtain ⟨n₂, hn₂, hn₂v⟩ := hT'.1.exists_adj_reachable_deleteEdges hn₁ne
   have hb₁ := not_reachable_deleteEdges hT'.2 hn₁
   have hb₂ := not_reachable_deleteEdges hT'.2 hn₂
   have hn₂u : n₂ ≠ f u := by
@@ -426,7 +426,7 @@ theorem splitSides_map (f : T ≃g T') : splitSides T' (f ∘ φ) = splitSides T
   have hside : ∀ e x, edgeSide T' (f ∘ φ) (e.map f) x = edgeSide T φ e x := by
     intro e x
     ext y
-    exact reachable_deleteEdges_iso f e (φ x) (φ y)
+    exact SimpleGraph.reachable_deleteEdges_singleton_iso f e (φ x) (φ y)
   ext A
   constructor
   · rintro ⟨e', he', x, rfl⟩

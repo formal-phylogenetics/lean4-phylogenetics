@@ -32,6 +32,7 @@ import all Phylogenetics.Computation.ThreeTaxa
 import all Phylogenetics.Computation.Toolkit
 import all Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 import all Phylogenetics.ForMathlib.Analysis.MatrixExponential
+import all Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
 import all Phylogenetics.ForMathlib.Data.Fin.Basic
 import all Phylogenetics.ForMathlib.Data.Fin.VecNotation
 import all Phylogenetics.ForMathlib.Data.Finset.Basic

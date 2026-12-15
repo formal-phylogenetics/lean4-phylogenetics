@@ -6,15 +6,17 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Atoms
+public import Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
 # Trees: the two sides of an edge, and the tree of a laminar family
 
 On a tree that is a Mathlib `SimpleGraph`: what deleting an edge leaves, and the tree whose nodes are the members of a
 laminar family. The Splits Equivalence Theorem (`Phylogenetics/Tree/SplitsEquivalence.lean`) is built on these. This
-module imports Mathlib only.
+module imports Mathlib and `Phylogenetics/ForMathlib/` only.
 
-* The two sides of an edge of a tree: `not_reachable_deleteEdges`, `reachable_deleteEdges_or`, `exists_far_sides`.
+* The two sides of an edge of a tree: `not_reachable_deleteEdges`, `exists_far_sides`, and
+  `SimpleGraph.Connected.reachable_or_reachable_deleteEdges` of `Phylogenetics/ForMathlib/`.
 * The graph of a laminar family `𝓛` of nonempty subsets of `X`: its nodes are the members and `X`, its edges the covering pairs.
   It's a tree (`lamGraph_isTree`), whose edge below `a` has `a` on one side and the rest on the other (`lam_reachable_deleteEdges_iff`).
 -/
@@ -37,20 +39,8 @@ theorem deleteEdges_adj_of_ne {e : Sym2 W} (h : T.Adj y z) (he : s(y, z) ≠ e) 
   rw [SimpleGraph.deleteEdges_adj]
   exact ⟨h, fun h' => he h'⟩
 
-/-- Each node of a connected graph is reached from one end of an edge, without the edge. -/
-theorem reachable_deleteEdges_or (hT : T.Connected) (a b w : W) :
-    (T.deleteEdges {s(a, b)}).Reachable a w ∨ (T.deleteEdges {s(a, b)}).Reachable b w := by
-  have hw := hT.preconnected a w
-  rw [SimpleGraph.reachable_iff_reflTransGen] at hw
-  induction hw with
-  | refl => exact Or.inl (.refl _)
-  | @tail y z _ hyz ih =>
-    by_cases he : s(y, z) = s(a, b)
-    · rcases Sym2.eq_iff.1 he with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · exact Or.inr (.refl _)
-      · exact Or.inl (.refl _)
-    · have hadj := (deleteEdges_adj_of_ne hyz he).reachable
-      exact ih.imp (fun h => h.trans hadj) (fun h => h.trans hadj)
+@[deprecated (since := "2026-12-14")]
+alias reachable_deleteEdges_or := SimpleGraph.Connected.reachable_or_reachable_deleteEdges
 
 /-- If `c` is an end of `e`, and isn't reached from `n` in `T - f`, then what is reached from `n` in `T - f` is reached in `T - e`:
 the walks don't touch `c`. -/
@@ -71,18 +61,8 @@ theorem reachable_deleteEdges_of_not_reachable {e f : Sym2 W} {n c : W} (hc : c 
     · exact hcn hry
     · exact hcn hrz
 
-/-- From a node, there is a neighbour towards any other node. -/
-theorem exists_adj_reachable_deleteEdges (hT : T.Connected) {w a : W} (hne : w ≠ a) :
-    ∃ n, T.Adj w n ∧ (T.deleteEdges {s(w, n)}).Reachable n a := by
-  obtain ⟨p⟩ := hT.preconnected w a
-  have hp := p.toPath.2
-  generalize (p.toPath : T.Walk w a) = q at hp
-  cases q with
-  | nil => exact absurd rfl hne
-  | @cons _ n _ h q =>
-    refine ⟨n, h, SimpleGraph.reachable_deleteEdges_iff_exists_walk.2 ⟨q, fun he => ?_⟩⟩
-    rw [SimpleGraph.Walk.cons_isPath_iff] at hp
-    exact hp.2 (q.fst_mem_support_of_mem_edges he)
+@[deprecated (since := "2026-12-14")]
+alias exists_adj_reachable_deleteEdges := SimpleGraph.Connected.exists_adj_reachable_deleteEdges
 
 /-- Two edges of a tree have sides, one each, with no node in common: the sides pointing away from each other. For one edge,
 these are its two sides. -/
@@ -91,7 +71,7 @@ theorem exists_far_sides (hT : T.IsTree) {a b c d : W} (hab : T.Adj a b) (hcd : 
       ∀ y, ¬ ((T.deleteEdges {s(a, b)}).Reachable u y ∧ (T.deleteEdges {s(c, d)}).Reachable t y) := by
   -- the end of `ab` on the side away from `c`
   have h₁ : ∃ u v, s(a, b) = s(u, v) ∧ T.Adj u v ∧ (T.deleteEdges {s(a, b)}).Reachable v c := by
-    rcases reachable_deleteEdges_or hT.1 a b c with h | h
+    rcases hT.1.reachable_or_reachable_deleteEdges a b c with h | h
     · exact ⟨b, a, Sym2.eq_swap, hab.symm, h⟩
     · exact ⟨a, b, rfl, hab, h⟩
   obtain ⟨u, v, hee, huv, hvc⟩ := h₁
@@ -101,7 +81,7 @@ theorem exists_far_sides (hT : T.IsTree) {a b c d : W} (hab : T.Adj a b) (hcd : 
     exact this (h.trans hvc.symm)
   -- the end of `cd` on the side away from `u`
   have h₂ : ∃ t t', s(c, d) = s(t, t') ∧ T.Adj t t' ∧ (T.deleteEdges {s(c, d)}).Reachable t' u := by
-    rcases reachable_deleteEdges_or hT.1 c d u with h | h
+    rcases hT.1.reachable_or_reachable_deleteEdges c d u with h | h
     · exact ⟨d, c, Sym2.eq_swap, hcd.symm, h⟩
     · exact ⟨c, d, rfl, hcd, h⟩
   obtain ⟨t, t', hff, htt, htu⟩ := h₂
@@ -114,19 +94,8 @@ theorem exists_far_sides (hT : T.IsTree) {a b c d : W} (hab : T.Adj a b) (hcd : 
     reachable_deleteEdges_of_not_reachable (by simp) huc h₃
   exact htu' (h₄.trans h₅.symm)
 
-/-- An isomorphism carries `T - e` to `T' - e'`. -/
-theorem reachable_deleteEdges_iso {W' : Type*} {T' : SimpleGraph W'} (f : T ≃g T') (e : Sym2 W) (u v : W) :
-    (T'.deleteEdges {e.map f}).Reachable (f u) (f v) ↔ (T.deleteEdges {e}).Reachable u v := by
-  let g : T.deleteEdges {e} ≃g T'.deleteEdges {e.map f} :=
-    { toEquiv := f.toEquiv
-      map_rel_iff' := by
-        intro x y
-        have h₁ : T'.Adj (f.toEquiv x) (f.toEquiv y) ↔ T.Adj x y := f.map_rel_iff'
-        have h₂ : s(f.toEquiv x, f.toEquiv y) = e.map f ↔ s(x, y) = e := by
-          rw [← Sym2.map_mk]
-          exact (Sym2.map.injective f.injective).eq_iff
-        simp only [SimpleGraph.deleteEdges_adj, h₁, Set.mem_singleton_iff, h₂] }
-  exact SimpleGraph.Iso.reachable_iff (φ := g)
+@[deprecated (since := "2026-12-14")]
+alias reachable_deleteEdges_iso := SimpleGraph.reachable_deleteEdges_singleton_iso
 
 /-- An isomorphism keeps the number of neighbours. -/
 theorem ncard_neighborSet_iso {W' : Type*} {T' : SimpleGraph W'} (f : T ≃g T') (v : W) :
