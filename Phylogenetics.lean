@@ -178,8 +178,9 @@ only it and what it imports.
   probability that do not mention phylogenetics.
 * `Phylogenetics.Graph`: directed multigraphs, connectivity, bridges, blobs, trees.
 * `Phylogenetics.Hierarchy`: rooted trees as hierarchies, counts, the location of the root, species trees.
-* `Phylogenetics.Tree`: unrooted trees as split families, quartet trees, tree metrics, gene trees and
-  timed gene trees.
+* `Phylogenetics.Tree`: unrooted trees as split families, quartet trees, tree metrics, neighbor
+  joining, the dynamic program over allowed clusters, nearest neighbor interchanges, the false
+  negative rate and the normalized Robinson–Foulds distance, gene trees and timed gene trees.
 * `Phylogenetics.Network`: rooted networks on arbitrary vertex and arc types, cuts, induced networks, the
   tree of blobs; `Phylogenetics.Network.Level1`: level-1 networks as terms and as digraphs.
 * `Phylogenetics.Coalescent`: Kingman's coalescent on forests; `Phylogenetics.Coalescent.Times`: with

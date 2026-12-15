@@ -27,7 +27,7 @@ needed_by = ["lean4-phylo-network: 1, 2, 5"]
 
 [[foundation]]
 id = "trees"
-name = "Rooted trees as hierarchies, unrooted trees as split families, quartets, gene trees, tree metrics, neighbor joining, the four-point condition, ASTRAL's dynamic program, the Splits Equivalence Theorem"
+name = "Rooted trees as hierarchies, unrooted trees as split families, quartets, gene trees, tree metrics, neighbor joining, the four-point condition, ASTRAL's dynamic program and the dynamic program over allowed clusters for any weight of tripartitions, nearest neighbor interchanges, the false negative rate and the normalized Robinson–Foulds distance, the Splits Equivalence Theorem"
 status = "available"
 home = "lean4-phylogenetics"
 where = "Phylogenetics/Hierarchy/, Phylogenetics/Tree/"
@@ -134,15 +134,15 @@ id = "sequence-models"
 name = "Sequence evolution on trees and networks: continuous-time Markov chains of substitution, the Jukes–Cantor (Jukes, Cantor 1969), K2P, HKY, TN93, GTR, CFN and general Markov models, codon and amino-acid models, rate variation across sites, site-pattern probabilities, bi-allelic markers and SNPs"
 status = "partial"
 home = "lean4-phylogenetics"
-where = "the SNP site model of Warnow et al. 2025 in lean4-camus"
+where = "continuous-time Markov chains of substitution on nucleotides, the JC69, F81, F84, TN93, K81 and GTR models and the law of a site pattern on a tree in Phylogenetics/Models/; the SNP site model of Warnow et al. 2025 in lean4-camus"
 needed_by = ["lean4-phylo-network: 1, 4", "lean4-phylo-gene-tree: 1-6", "lean4-phylo-species-tree: 3, 4, 6", "lean4-phylo-alignment: 2, 5", "lean4-phylo-algebraic: 1-4", "lean4-phylo-statistics: 1, 2, 4", "lean4-phylo-geometry: 5", "lean4-phylo-placement: 1-3"]
 
 [[foundation]]
 id = "likelihood"
 name = "Likelihood of trees and networks and its computation by Felsenstein's pruning algorithm, pseudolikelihood and composite likelihood, and the consistency of their maximizers"
-status = "missing"
+status = "partial"
 home = "lean4-phylogenetics"
-where = ""
+where = "the law of a site pattern on a tree and Felsenstein's pruning recursion for it in Phylogenetics/Models/; the likelihood of data and its maximizers are missing"
 needed_by = ["lean4-phylo-network: 1, 4", "lean4-phylo-gene-tree: 1, 3-6", "lean4-phylo-species-tree: 2-4, 6", "lean4-phylo-alignment: 2, 5", "lean4-phylo-statistics: 1-3", "lean4-phylo-placement: 1, 3"]
 
 [[foundation]]
@@ -204,9 +204,9 @@ needed_by = ["lean4-phylo-statistics: 1-5", "lean4-phylo-gene-tree: 1, 2", "lean
 [[foundation]]
 id = "tree-search"
 name = "Tree space and its moves: NNI, SPR and TBR, their neighborhoods, and the distances they define, on unranked and ranked trees"
-status = "missing"
+status = "partial"
 home = "lean4-phylogenetics"
-where = ""
+where = "nearest neighbor interchanges on unrooted binary trees and their neighborhoods in Phylogenetics/Tree/NNI.lean; SPR, TBR and the distances they define are missing"
 needed_by = ["lean4-phylo-gene-tree: 1, 4", "lean4-phylo-species-tree: 4", "lean4-phylo-network: 4", "lean4-phylo-geometry: 6, 7", "lean4-phylo-placement: 3"]
 
 [[foundation]]
@@ -222,7 +222,7 @@ id = "quartet-amalgamation"
 name = "Trees from quartets: quartet compatibility, the short quartet and dyadic closure methods, quartet MaxCut and weighted quartet objectives"
 status = "partial"
 home = "lean4-phylogenetics"
-where = "quartets and ASTRAL's dynamic program in Phylogenetics/Tree/; the quartet graph of good and bad edges, the four cases of a quartet after a split and the join at artificial taxa (Snir, Rao 2010) in Phylogenetics/Tree/Amalgamation/"
+where = "quartets, the star tree and ASTRAL's dynamic program in Phylogenetics/Tree/; the quartet graph of good and bad edges, the four cases of a quartet after a split and the join at artificial taxa (Snir, Rao 2010) in lean4-phylo-qmc (PhyloQmc/Amalgamation/)"
 needed_by = ["lean4-phylo-combinatorics: 3", "lean4-phylo-statistics: 1", "lean4-phylo-species-tree: 1", "lean4-phylo-network: 1"]
 
 [[foundation]]
@@ -238,7 +238,7 @@ id = "compatibility"
 name = "Compatibility and merging: the compatibility of characters, splits and rooted triplets, restrictions of trees, BUILD, and trees from subtrees and constraints"
 status = "partial"
 home = "lean4-phylogenetics"
-where = "split compatibility and the Splits Equivalence Theorem in Phylogenetics/Tree/"
+where = "split compatibility (Compatible, in Phylogenetics/Hierarchy/Basic.lean) and the Splits Equivalence Theorem in Phylogenetics/Tree/"
 needed_by = ["lean4-phylo-combinatorics: 1-3", "lean4-phylo-gene-tree: 5", "lean4-phylo-species-tree: 2, 5-7", "lean4-phylo-network: 2, 3"]
 
 [[foundation]]

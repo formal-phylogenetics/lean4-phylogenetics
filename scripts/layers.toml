@@ -14,7 +14,8 @@ paths = ["Phylogenetics/Graph"]
 imports = ["ForMathlib"]
 
 # Trees: rooted trees as hierarchies, unrooted trees as split families, quartets, tree metrics,
-# neighbor joining, ASTRAL's dynamic program, gene trees.
+# neighbor joining, the dynamic program over allowed clusters, nearest neighbor interchanges, gene
+# trees.
 [units.Trees]
 paths = ["Phylogenetics/Hierarchy", "Phylogenetics/Tree"]
 imports = ["ForMathlib"]

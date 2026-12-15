@@ -5,7 +5,7 @@ public import Phylogenetics.Hierarchy.Counts
 public import Mathlib.Data.Rat.Cast.Order
 
 /-!
-# Internal edges, the false negative rate and the normalized Robinson-Foulds distance
+# Internal edges, the false negative rate and the normalized Robinson–Foulds distance
 
 An estimated tree `T'` is compared with a reference tree `T` through the sides of their internal
 edges (`internalSides`, both sides with at least two taxa).
@@ -15,7 +15,7 @@ edges (`internalSides`, both sides with at least two taxa).
 * `internalSides_sdiff_internalSides`: the internal sides of `T` missing from `T'` are those missing
   from the internal sides of `T'`.
 * `fnRate T T'`: the false negative rate of `T'` against `T`, the fraction of the internal sides of
-  `T` missing from `T'`; `nrfDistance T T'`: the normalized Robinson-Foulds distance, the internal
+  `T` missing from `T'`; `nrfDistance T T'`: the normalized Robinson–Foulds distance, the internal
   sides of either tree missing from the other over those of both. Both are rational numbers; their
   real values are `cast_fnRate` and `cast_nrfDistance`.
 * `fnRate_eq_nrfDistance`: for two binary trees, the two agree.
@@ -136,14 +136,14 @@ theorem internalSides_sdiff_internalSides (T T' : Finset (Finset X)) :
   simp only [internalSides, mem_sdiff, mem_filter]
   tauto
 
-/-! ### The false negative rate and the normalized Robinson-Foulds distance -/
+/-! ### The false negative rate and the normalized Robinson–Foulds distance -/
 
 /-- The false negative rate of the estimated tree `T'` against the reference tree `T`: the fraction
 of the internal sides of `T` missing from `T'`. -/
 def fnRate (T T' : Finset (Finset X)) : ℚ :=
   ((internalSides T \ T').card : ℚ) / (internalSides T).card
 
-/-- The normalized Robinson-Foulds distance between `T` and `T'`: the internal sides of either tree
+/-- The normalized Robinson–Foulds distance between `T` and `T'`: the internal sides of either tree
 missing from the other, over the internal sides of both. -/
 def nrfDistance (T T' : Finset (Finset X)) : ℚ :=
   (((internalSides T \ T').card + (internalSides T' \ T).card : ℕ) : ℚ) /
@@ -157,7 +157,7 @@ theorem cast_fnRate (T T' : Finset (Finset X)) :
   push_cast
   rfl
 
-/-- The normalized Robinson-Foulds distance as a real number. -/
+/-- The normalized Robinson–Foulds distance as a real number. -/
 theorem cast_nrfDistance (T T' : Finset (Finset X)) :
     ((nrfDistance T T' : ℚ) : ℝ) =
       (((internalSides T \ internalSides T').card +
@@ -167,7 +167,7 @@ theorem cast_nrfDistance (T T' : Finset (Finset X)) :
   push_cast
   rfl
 
-/-- **For two binary trees, the false negative rate is the normalized Robinson-Foulds distance.**
+/-- **For two binary trees, the false negative rate is the normalized Robinson–Foulds distance.**
 The two trees have as many internal sides, so each misses as many of the other's as the other
 misses of its own. -/
 theorem fnRate_eq_nrfDistance {T T' : Finset (Finset X)} (hT : IsBinaryTree T)

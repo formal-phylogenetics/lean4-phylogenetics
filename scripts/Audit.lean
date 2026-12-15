@@ -192,6 +192,8 @@ namespace PhyloAudit
 meta def mainResults : List (String × Name) :=
   [("Tavaré's formula for the number of lineages", ``Phylogenetics.deathProb_eq_tavare),
    ("Marginalization of the multispecies coalescent", ``Phylogenetics.SpeciesTree.rootedDist_restrict),
+   ("Several lineages per taxon are one lineage per leaf of the extended species tree",
+    ``Phylogenetics.SpeciesTree.rootedDist_eq_rootedDist_extend),
    ("Kingman's coalescent with times is consistent under sampling",
     ``Phylogenetics.popLaw_map_restrictLineages_popRun),
    ("Marginalization of the multispecies coalescent with times",
@@ -217,6 +219,8 @@ meta def mainResults : List (String × Name) :=
    ("A level-1 digraph is a phylogenetic rooted network",
     ``Phylogenetics.MetricDigraph.toRootedNetwork_isPhylogenetic),
    ("Unrooted trees are the compatible split families", ``Phylogenetics.isUnrootedTree_iff),
+   ("A binary tree on n taxa displays n choose 4 quartet trees",
+    ``Phylogenetics.IsBinaryTree.card_displays_eq_choose),
    ("A tree metric determines the tree and the weights",
     ``Phylogenetics.TreeMetric.eq_of_treeMetric_eq),
    ("The general NMSC is a probability distribution on gene trees", ``Phylogenetics.sum_geneTreeDist),
@@ -244,7 +248,11 @@ meta def mainResults : List (String × Name) :=
    ("At rho = 1, a bound on concordance factors from an arc separating a cherry",
     ``Phylogenetics.RootedNetwork.one_sub_exp_le_sub_nmscCF_rho_one),
    ("Binary digraphs with edge-disjoint cycles are level-1 in their blobs",
-    ``Phylogenetics.MetricDigraph.isLevelOne_ofBinary)]
+    ``Phylogenetics.MetricDigraph.isLevelOne_ofBinary),
+   ("The law of a site pattern on the tree induced on a set of leaves",
+    ``Phylogenetics.treePatternProb_marginal),
+   ("On four taxa, the law of a site pattern does not depend on the root (the pulley principle)",
+    ``Phylogenetics.treePatternProb_quartet)]
 
 /-- Lean's standard axioms. -/
 meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
