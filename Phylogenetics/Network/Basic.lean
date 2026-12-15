@@ -17,6 +17,8 @@ tree vertices of outdegree one, multifurcations and hybrid vertices of higher de
 * `IsStableAncestor`, `IsLeastStableAncestor`, `IsLSANetwork`: stable ancestors of a set of taxa.
 * `IsPhylogenetic.target_ne_root`, `IsPhylogenetic.source_ne_target`: no arc enters the root, and no
   arc is a loop.
+* `outdegree_le_two_of_isBinary`, `indegree_le_two_of_isBinary`, `ne_root_of_two_le_indegree`: the
+  degrees of a binary network, and a reticulation is not the root.
 * `hasCutSplit_compl`: a cut-edge split has two sides.
 * `graph_connected`: a phylogenetic network is connected.
 * `bridgeQuotientData`, `hasCutSplit_iff_bridgeQuotient`: contracting the components left by deleting the
@@ -70,6 +72,52 @@ variable {N} in
 theorem IsPhylogenetic.source_ne_target (hN : N.IsPhylogenetic) (e : E) :
     N.graph.source e ≠ N.graph.target e := fun h =>
   hN.acyclic _ (Relation.TransGen.single ⟨e, h, rfl⟩)
+
+variable {N} in
+/-- A vertex of indegree at least two, a reticulation, is not the root.
+
+From lean4-phylo-network (`PhyloNetwork/Level1Blobs.lean`, `reticulation_ne_root`) and lean4-ectoblob
+(`Ectoblob/Resolving/Observations.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem ne_root_of_two_le_indegree (hN : N.IsPhylogenetic) {v : V}
+    (hv : 2 ≤ N.graph.indegree v) : v ≠ N.root := by
+  rintro rfl
+  rw [hN.root_indegree] at hv
+  omega
+
+variable {N} in
+/-- Every vertex of a binary network has outdegree at most two.
+
+From lean4-phylo-network (`PhyloNetwork/Level1Blobs.lean`, `outdegree_le_two`), lean4-ectoblob
+(`Ectoblob/Resolving/Observations.lean`, `outdegree_le_two`) and lean4-banos2019
+(`Banos2019/Network/Rooted.lean`, `IsBinaryRootedNetwork.outdegree_le_two`),
+<https://github.com/formal-phylogenetics>. -/
+theorem outdegree_le_two_of_isBinary (hN : N.IsPhylogenetic) (hB : N.IsBinary) (v : V) :
+    N.graph.outdegree v ≤ 2 := by
+  by_cases hv : v = N.root
+  · rw [hv, hB.1]
+  · by_cases h0 : N.graph.outdegree v = 0
+    · omega
+    · have := hB.2 v hv h0
+      have := hN.nonroot_indegree v hv
+      omega
+
+variable {N} in
+/-- Every vertex of a binary network has indegree at most two.
+
+From lean4-banos2019 (`Banos2019/Network/Rooted.lean`, `IsBinaryRootedNetwork.indegree_le_two`) and
+lean4-snaq (`Snaq/Figures/Semidirected.lean`, `indegree_le_two`),
+<https://github.com/formal-phylogenetics>. -/
+theorem indegree_le_two_of_isBinary (hN : N.IsPhylogenetic) (hB : N.IsBinary) (v : V) :
+    N.graph.indegree v ≤ 2 := by
+  by_cases hr : v = N.root
+  · rw [hr, hN.root_indegree]
+    omega
+  by_cases h0 : N.graph.outdegree v = 0
+  · obtain ⟨x, rfl⟩ := (hN.leaves v).1 h0
+    rw [hN.leaf_indegree]
+    omega
+  · have := hB.2 v hr h0
+    omega
 
 theorem hasCutSplit_compl (A : Set X) : N.HasCutSplit Aᶜ ↔ N.HasCutSplit A := by
   have flip : ∀ B, N.HasCutSplit B → N.HasCutSplit Bᶜ := by
