@@ -30,6 +30,12 @@ imports = ["Graphs", "Trees"]
 paths = ["Phylogenetics/Coalescent", "Phylogenetics/MSC", "Phylogenetics/Computation"]
 imports = ["ForMathlib", "Trees"]
 
+# Probability distributions on finite sets, substitution models on nucleotides, and the law of a site
+# pattern on a tree.
+[units.Models]
+paths = ["Phylogenetics/Models"]
+imports = ["ForMathlib", "Trees"]
+
 # The network multispecies coalescent, on general networks and on level-1 terms.
 [units.NMSC]
 paths = ["Phylogenetics/NMSC"]
@@ -38,4 +44,4 @@ imports = ["ForMathlib", "Trees", "Networks", "Coalescent"]
 # The root module, which imports every module.
 [units.Root]
 paths = ["Phylogenetics.lean"]
-imports = ["ForMathlib", "Graphs", "Trees", "Networks", "Coalescent", "NMSC"]
+imports = ["ForMathlib", "Graphs", "Trees", "Networks", "Coalescent", "Models", "NMSC"]

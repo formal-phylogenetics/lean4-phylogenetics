@@ -72,6 +72,10 @@ public import Phylogenetics.MSC.History
 public import Phylogenetics.MSC.Marginal
 public import Phylogenetics.MSC.MultiSample
 public import Phylogenetics.MSC.Relabel
+public import Phylogenetics.Models.Distribution
+public import Phylogenetics.Models.Pruning
+public import Phylogenetics.Models.SiteLaw
+public import Phylogenetics.Models.Substitution
 public import Phylogenetics.NMSC.Analytic
 public import Phylogenetics.NMSC.Basic
 public import Phylogenetics.NMSC.ChoiceMetric
@@ -185,5 +189,7 @@ only it and what it imports.
   times, whose gene tree topologies have the law of `Phylogenetics.MSC`.
 * `Phylogenetics.NMSC`: the network multispecies coalescent, with correlated inheritance;
   `Phylogenetics.NMSC.Level1`: the term-based coalescent on level-1 networks.
+* `Phylogenetics.Models`: probability distributions on finite sets, substitution models on
+  nucleotides, and the law of a site pattern on a tree.
 * `Phylogenetics.Computation`: verified gene tree distributions of small species trees.
 -/

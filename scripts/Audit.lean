@@ -77,6 +77,10 @@ import all Phylogenetics.MSC.History
 import all Phylogenetics.MSC.Marginal
 import all Phylogenetics.MSC.MultiSample
 import all Phylogenetics.MSC.Relabel
+import all Phylogenetics.Models.Distribution
+import all Phylogenetics.Models.Pruning
+import all Phylogenetics.Models.SiteLaw
+import all Phylogenetics.Models.Substitution
 import all Phylogenetics.NMSC.Analytic
 import all Phylogenetics.NMSC.Basic
 import all Phylogenetics.NMSC.ChoiceMetric
