@@ -25,6 +25,7 @@ public import Phylogenetics.Computation.FiveTaxa
 public import Phylogenetics.Computation.FourTaxa
 public import Phylogenetics.Computation.ThreeTaxa
 public import Phylogenetics.Computation.Toolkit
+public import Phylogenetics.ForMathlib.Algebra.BigOperators.List
 public import Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 public import Phylogenetics.ForMathlib.Analysis.MatrixExponential
 public import Phylogenetics.ForMathlib.Analysis.SpecialFunctions.GibbsInequality

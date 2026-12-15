@@ -2,6 +2,7 @@ module
 
 public import Phylogenetics.Coalescent.Times.Forest
 public import Phylogenetics.Coalescent.Times.Sources
+public import Phylogenetics.ForMathlib.Algebra.BigOperators.List
 
 /-!
 # Measurability of random forests of timed lineages
@@ -344,15 +345,6 @@ theorem forestObs_restrictLineages_snd (g : X → Option Y) (c : ℝ) (L : List 
     · simp [restrictLineages]
     · simp [restrictLineages]
 
-/-- A sum over a list as a sum over its positions. -/
-private theorem sum_map_eq_sum_range {α : Type*} (l : List α) (f : α → ℝ) :
-    (l.map f).sum = ∑ i ∈ range l.length, (l[i]?).elim 0 f := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.map_cons, List.sum_cons, ih, List.length_cons, Finset.sum_range_succ']
-    simp [add_comm]
-
 /-- **The restricted forest of a good list is measurable.** -/
 theorem GoodForest.measurable_forestObs_restrictLineages {Ω : Type*} [MeasurableSpace Ω]
     [Fintype X] [Fintype Y] {L : Ω → List (TimedTree X)} (hL : GoodForest L)
@@ -377,7 +369,7 @@ theorem GoodForest.measurable_forestObs_restrictLineages {Ω : Type*} [Measurabl
         ∑ i ∈ range ((L ω).map TimedTree.tree).length,
           (((L ω).map TimedTree.tree)[i]?).elim 0 fun t => restrictHeight g c D t (hgt i ω) := by
       intro ω
-      rw [forestObs_restrictLineages_snd, sum_map_eq_sum_range, List.length_map]
+      rw [forestObs_restrictLineages_snd, List.sum_map_eq_sum_range, List.length_map]
       refine Finset.sum_congr rfl fun i hi => ?_
       rw [Finset.mem_range] at hi
       rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (by simpa using hi)]

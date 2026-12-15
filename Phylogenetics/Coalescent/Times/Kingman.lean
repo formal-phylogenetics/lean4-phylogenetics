@@ -64,6 +64,18 @@ theorem measurable_forestObs_popRun {Ω : Type*} [MeasurableSpace Ω] {N : ℕ}
     (ht.comp measurable_fst)
     ⟨fun ts => measurable_fst (hL.tree ts), fun i C => (hL.height i C).comp measurable_fst⟩)
 
+omit [Fintype Y] [Nonempty Y] in
+/-- The forest after the trees with the taxa sets of `P` coalesce, as a function of the height, is
+measurable. From lean4-caster (`Caster/Hudson/Kingman.lean`, `hudson_measurable_merge`),
+<https://github.com/formal-phylogenetics>. -/
+theorem ForestObs.measurable_merge (o : ForestObs Y) (P : Finset (Finset Y)) :
+    Measurable fun t : ℝ => o.merge P t := by
+  refine Measurable.prodMk measurable_const (measurable_pi_iff.2 fun D => ?_)
+  simp only [Function.update_apply]
+  split_ifs
+  · exact measurable_id
+  · exact measurable_const
+
 /-- The probability of a measurable set under `kingmanLaw t top o` is measurable in `t` and
 `o`. -/
 theorem Measurable.kingmanLaw_apply {α : Type*} [MeasurableSpace α] {f : α → ℝ}
@@ -235,8 +247,9 @@ theorem kingmanLaw_of_card_le_one {o : ForestObs Y} (ho : o.Realizable)
     rw [popRun_of_length_le_one top t h]
   rw [e, Measure.map_const, measure_univ, one_smul]
 
-/-- An average of a constant. -/
-private theorem sum_range_const_div {n : ℕ} (hn : n ≠ 0) (x : ℝ≥0∞) :
+/-- An average of a constant. From lean4-wastral (`Wastral/Length/MSCTimes/Kingman.lean`,
+`sum_range_const_div`), <https://github.com/formal-phylogenetics>. -/
+theorem sum_range_const_div {n : ℕ} (hn : n ≠ 0) (x : ℝ≥0∞) :
     (∑ _q ∈ range n, x) / (n : ℝ≥0∞) = x := by
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_comm,
     ENNReal.mul_div_cancel_right (by exact_mod_cast hn) (ENNReal.natCast_ne_top n)]

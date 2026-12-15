@@ -137,6 +137,16 @@ theorem mem_lineagePairs {n : ℕ} {p : ℕ × ℕ} (hp : p ∈ lineagePairs n) 
   obtain ⟨j, hj, i, hi, rfl⟩ := hp
   exact ⟨hi, hj⟩
 
+/-- The pairs of `lineagePairs n` are the pairs of positions `i < j < n`. From lean4-caster
+(`Caster/Hudson/AtomRoot.lean`, `mem_lineagePairs_iff`),
+<https://github.com/formal-phylogenetics>. -/
+theorem mem_lineagePairs_iff {n : ℕ} {p : ℕ × ℕ} : p ∈ lineagePairs n ↔ p.1 < p.2 ∧ p.2 < n := by
+  constructor
+  · exact mem_lineagePairs
+  · rintro ⟨h1, h2⟩
+    simp only [lineagePairs, List.mem_flatMap, List.mem_range, List.mem_map]
+    exact ⟨p.2, h2, p.1, h1, rfl⟩
+
 /-- Among `n ≥ 2` lineages, `pairOf` gives two positions `i < j < n`. -/
 theorem pairOf_lt (pick : ℕ → ℕ) {n : ℕ} (hn : 2 ≤ n) :
     (pairOf pick n).1 < (pairOf pick n).2 ∧ (pairOf pick n).2 < n := by
