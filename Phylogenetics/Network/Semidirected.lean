@@ -21,6 +21,10 @@ undirecting the tree edges and suppressing the root.
   of a binary phylogenetic network and its numerical parameters.
 * `RootedNetwork.lsaNetwork_outdegree_root`: the root of the part below the LSA of a binary network
   has outdegree two.
+* `SemidirectedNetwork.SDStep`: a step of a semidirected path.
+* `RootedNetwork.source_rootTreeArc`, `RootedNetwork.semidirected_source_val_of_ne`,
+  `RootedNetwork.semidirected_source_val_of_eq` and the others of their section: the vertices and edges
+  of `N⁻` read in `N`.
 
 ## References
 
@@ -43,6 +47,28 @@ structure SemidirectedNetwork (V E X : Type*) where
   graph : DirectedMultigraph V E
   IsDirected : E → Prop
   leaf : X → V
+
+namespace SemidirectedNetwork
+
+variable {V E X : Type*} (S : SemidirectedNetwork V E X)
+
+/-- A step of a semidirected path along the edge `e`, from `u` to `w`: in its direction for any edge,
+against it only for an edge that is not directed.
+
+From lean4-banos2019 (`Banos2019/Network/Semidirected.lean`) and lean4-nanuq
+(`Nanuq/Networks/Semidirected.lean`, `SStep`), <https://github.com/formal-phylogenetics>. -/
+def SDStep (e : E) (u w : V) : Prop :=
+  (S.graph.source e = u ∧ S.graph.target e = w) ∨
+    (¬ S.IsDirected e ∧ S.graph.target e = u ∧ S.graph.source e = w)
+
+variable {S} in
+/-- A step of a semidirected path joins its two vertices. -/
+theorem SDStep.joins {e : E} {u w : V} (h : S.SDStep e u w) : S.graph.Joins e u w := by
+  rcases h with h | ⟨-, h₁, h₂⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨h₂, h₁⟩
+
+end SemidirectedNetwork
 
 namespace RootedNetwork
 
@@ -315,6 +341,69 @@ def semidirectedMetric (hN : N.IsPhylogenetic) (hB : N.IsBinary) (hX : Nontrivia
       θ.length e.1.1 + θ.length (rootTreeArc hN hB hX).1
     else θ.length e.1.1
   inheritance e := θ.inheritance e.1.1
+
+/-! ### The vertices and edges of `N⁻` in `N` -/
+
+section Accessors
+
+variable (hN : N.IsPhylogenetic) (hB : N.IsBinary) (hX : Nontrivial X)
+
+/-- The edge of `𝒩⊕` merged at its root leaves the LSA of all the taxa.
+
+From lean4-allman2023 (`Allman2023/FourTaxa/ContractBlob.lean`, `source_rootTreeArc'`) and lean4-nanuq
+(`Nanuq/Networks/Semidirected.lean`, `source_rootTreeArc`), <https://github.com/formal-phylogenetics>. -/
+theorem source_rootTreeArc :
+    N.graph.source (rootTreeArc hN hB hX).1 = lsa hN Set.univ Set.univ_nonempty :=
+  congrArg Subtype.val (rootTreeArc_spec hN hB hX).1
+
+/-- A taxon of `N⁻` is the taxon of `N`.
+
+From lean4-nanuq (`Nanuq/Networks/Semidirected.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem semidirected_leaf_val (x : X) : ((semidirected hN hB hX).leaf x).1.1 = N.leaf x := rfl
+
+/-- The target of an edge of `N⁻` is the target of the arc of `N` it comes from.
+
+From lean4-nanuq (`Nanuq/Networks/Semidirected.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem semidirected_target_val (k : SemidirectedArc hN hB hX) :
+    ((semidirected hN hB hX).graph.target k).1.1 = N.graph.target k.1.1 := rfl
+
+/-- The source of an edge of `N⁻` whose arc does not leave the LSA is the source of that arc.
+
+From lean4-nanuq (`Nanuq/Networks/Semidirected.lean`) and lean4-allman2023
+(`Allman2023/FourTaxa/ContractBlob.lean`, `semi_source_val_of_ne`),
+<https://github.com/formal-phylogenetics>. -/
+theorem semidirected_source_val_of_ne (k : SemidirectedArc hN hB hX)
+    (h : N.graph.source k.1.1 ≠ lsa hN Set.univ Set.univ_nonempty) :
+    ((semidirected hN hB hX).graph.source k).1.1 = N.graph.source k.1.1 := by
+  have h' : ¬ (lsaPlus hN hX).graph.source k.1 = (lsaPlus hN hX).root := fun he =>
+    h (congrArg Subtype.val he)
+  have key : (semidirected hN hB hX).graph.source k = ⟨(lsaPlus hN hX).graph.source k.1, h'⟩ :=
+    dite_eq_right h'
+  rw [key]
+  rfl
+
+/-- The source of the edge of `N⁻` that merges the two arcs at the LSA is the child of the merged
+tree arc.
+
+From lean4-allman2023 (`Allman2023/FourTaxa/ContractBlob.lean`, `semi_source_of_eq`),
+<https://github.com/formal-phylogenetics>. -/
+theorem semidirected_source_of_eq (k : SemidirectedArc hN hB hX)
+    (h : N.graph.source k.1.1 = lsa hN Set.univ Set.univ_nonempty) :
+    (semidirected hN hB hX).graph.source k =
+      ⟨(lsaPlus hN hX).graph.target (rootTreeArc hN hB hX),
+        (lsaPlus_isPhylogenetic hN hX).target_ne_root _⟩ :=
+  dite_eq_left (Subtype.ext h : (lsaPlus hN hX).graph.source k.1 = (lsaPlus hN hX).root)
+
+/-- The source of the edge of `N⁻` that merges the two arcs at the LSA, in `N`.
+
+From lean4-nanuq (`Nanuq/Networks/Semidirected.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem semidirected_source_val_of_eq (k : SemidirectedArc hN hB hX)
+    (h : N.graph.source k.1.1 = lsa hN Set.univ Set.univ_nonempty) :
+    ((semidirected hN hB hX).graph.source k).1.1 = N.graph.target (rootTreeArc hN hB hX).1 := by
+  rw [semidirected_source_of_eq hN hB hX k h]
+  rfl
+
+end Accessors
 
 end RootedNetwork
 
