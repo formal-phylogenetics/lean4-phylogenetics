@@ -89,7 +89,7 @@ theorem sideWeight_comm (T : Finset (Finset X)) (w : Finset X → ℝ) (a b c d 
   simp only [sideWeight, and_comm (a := c ∉ _)]
 
 /-- A side with `a, b` in and `c, d` out leaves no weight on the splits `ac|bd`. -/
-theorem sideWeight_eq_zero (hc : ∀ S ∈ T, ∀ S' ∈ T, Compat S S') {A : Finset X} (hA : A ∈ T)
+theorem sideWeight_eq_zero (hc : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S') {A : Finset X} (hA : A ∈ T)
     {a b c d : X} (ha : a ∈ A) (hb : b ∈ A) (hcA : c ∉ A) (hdA : d ∉ A) :
     sideWeight T w a c b d = 0 := by
   refine sum_eq_zero fun C hC => ?_
@@ -124,7 +124,7 @@ theorem sumOfPairs_of_displays (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 < w A
       sumOfPairs (treeMetric T w) a c b d = sumOfPairs (treeMetric T w) a d b c := by
   have hw' : ∀ A ∈ T, w Aᶜ = w A := fun A hA => (hw A hA).2
   obtain ⟨A, hA, ha, hb, hc, hd'⟩ := (displays_quartetTree_iff hS h).1 hd
-  have hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S' := fun S hS' S' hS'' => hS.compatible S hS' S' hS''
+  have hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S' := fun S hS' S' hS'' => hS.compatible S hS' S' hS''
   have h0 := sideWeight_eq_zero (w := w) hcT hA ha hb hc hd'
   have h0' := sideWeight_eq_zero (w := w) hcT hA ha hb hd' hc
   have hpos : 0 < sideWeight T w a b c d := by
@@ -162,7 +162,7 @@ theorem sumOfPairs_of_star (hS : IsSplitFamily T) (hw : ∀ A ∈ T, w Aᶜ = w 
 theorem twoLargestEq_of_isSplitFamily (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 ≤ w A ∧ w Aᶜ = w A)
     (a b c d : X) : TwoLargestEq (treeMetric T w) a b c d := by
   have hw' : ∀ A ∈ T, w Aᶜ = w A := fun A hA => (hw A hA).2
-  have hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S' := fun S hS' S' hS'' => hS.compatible S hS' S' hS''
+  have hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S' := fun S hS' S' hS'' => hS.compatible S hS' S' hS''
   have hnn : ∀ x y z t : X, 0 ≤ sideWeight T w x y z t := fun x y z t =>
     sum_nonneg fun C hC => (hw C (mem_filter.1 hC).1).1
   -- a side realizing a shape, when its weight is nonzero
@@ -406,7 +406,7 @@ structure IsModel (P : Finset (Finset X)) (D : Finset X → Finset X → ℝ) (T
   compl_nonempty : ∀ S ∈ T, Sᶜ.Nonempty
   compl_mem : ∀ S ∈ T, Sᶜ ∈ T
   relevant : ∀ S ∈ T, Relevant P S
-  compat : ∀ S ∈ T, ∀ S' ∈ T, Compat S S'
+  compat : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S'
   blocks : ∀ C ∈ P, C ≠ univ → C ∈ T
   nonneg : ∀ S ∈ T, 0 ≤ w S
   weight_compl : ∀ S ∈ T, w Sᶜ = w S
@@ -545,22 +545,22 @@ theorem IsModel.of_join (h : IsClusterFP P D) (hP : IsClusters P) (h3 : 3 ≤ P.
     · exact Or.inl (hCE ▸ Subset.refl _)
     · exact Or.inr (hP.disjoint C hC E hE hCE)
   -- comparing sides
-  have hAc : ∀ S ∈ T', Compat A S := fun S hS => by
+  have hAc : ∀ S ∈ T', Compatible A S := fun S hS => by
     rcases hrelP S hS A hA with h1 | h1
     · exact Or.inl h1
     · exact Or.inr (Or.inr (Or.inl h1))
-  have hBc : ∀ S ∈ T', Compat B S := fun S hS => by
+  have hBc : ∀ S ∈ T', Compatible B S := fun S hS => by
     rcases hrelP S hS B hB with h1 | h1
     · exact Or.inl h1
     · exact Or.inr (Or.inr (Or.inl h1))
-  have hAAcomp : Compat A A := Or.inl (Subset.refl _)
-  have hBBcomp : Compat B B := Or.inl (Subset.refl _)
-  have hABcomp : Compat A B := Or.inr (Or.inr (Or.inl hd))
-  have hcmpl : ∀ {U₀ U V : Finset X}, (U = U₀ ∨ U = U₀ᶜ) → Compat U₀ V → Compat U V := by
+  have hAAcomp : Compatible A A := Or.inl (Subset.refl _)
+  have hBBcomp : Compatible B B := Or.inl (Subset.refl _)
+  have hABcomp : Compatible A B := Or.inr (Or.inr (Or.inl hd))
+  have hcmpl : ∀ {U₀ U V : Finset X}, (U = U₀ ∨ U = U₀ᶜ) → Compatible U₀ V → Compatible U V := by
     rintro U₀ U V (rfl | rfl) h'
     · exact h'
     · exact h'.compl_left
-  have hcmpr : ∀ {V₀ U V : Finset X}, (V = V₀ ∨ V = V₀ᶜ) → Compat U V₀ → Compat U V := by
+  have hcmpr : ∀ {V₀ U V : Finset X}, (V = V₀ ∨ V = V₀ᶜ) → Compatible U V₀ → Compatible U V := by
     rintro V₀ U V (rfl | rfl) h'
     · exact h'
     · exact h'.compl_right
@@ -744,7 +744,7 @@ theorem IsModel.of_card_le_two (h : IsClusterFP P D) (hP : IsClusters P) (h2 : P
       by_cases hCU : C = U
       · exact Or.inl (hCU ▸ Subset.refl _)
       · exact Or.inr (hP.disjoint C hC U hU hCU)
-    have hEF' : Compat E F := Or.inr (Or.inr (Or.inl hd))
+    have hEF' : Compatible E F := Or.inr (Or.inr (Or.inl hd))
     have hval : clusterDist {E, F} (fun _ => D E F) E F = D E F := by
       rw [clusterDist, sum_filter, sum_pair hEF, ite_eq_left ⟨Subset.refl _, hd.symm⟩,
         ite_eq_right fun h' => disjoint_left.1 hd he (h'.1 he), add_zero]

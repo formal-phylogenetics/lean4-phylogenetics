@@ -20,7 +20,7 @@ no edge lengths and no coalescent.
   `IsHierarchy.exists_mem_childClusters`, `IsHierarchy.sup_childClusters`,
   `IsHierarchy.two_le_card_childClusters`: the children of a cluster with at least two elements
   partition it; `IsHierarchy.childClusters_eq`, `IsHierarchy.childClusters_eq_pair`,
-  `IsHierarchy.childClusters_eq_triple`: recognizing the children.
+  `IsHierarchy.childClusters_eq_triple`, `childClusters_eq_pair`: recognizing the children.
 * `isBinaryHierarchy_iff_card_childClusters`: a hierarchy is binary if and only if every cluster
   with at least two elements has exactly two children.
 * `IsHierarchy.subset_of_mem_childClusters`, `IsHierarchy.existsUnique_mem_childClusters`,
@@ -33,9 +33,23 @@ no edge lengths and no coalescent.
 * `mem_restrictClusters`, `IsHierarchy.mem_restrictClusters_iff`, `subtype_lca_eq`: the clusters of
   an induced tree are the nonempty traces of clusters, and each is the trace of the smallest cluster
   containing it; `IsHierarchy.restrict`: an induced tree is a hierarchy.
+* `Compatible A B`: two sets of taxa compatible as sides of splits, with `Compatible.symm`,
+  `Compatible.compl_left`, `Compatible.compl_right`.
 * `mem_unroot`, `compl_mem_unroot`, `IsHierarchy.compatible_of_mem_unroot`: the splits of an unrooted
   tree are pairwise compatible; `mem_restrictSplits`, `unroot_restrictClusters`: unrooting commutes
   with restricting.
+* `geneTreeDisplays_swap_left`, `geneTreeDisplays_swap_right`, `geneTreeDisplays_swap_pairs`:
+  whether a rooted tree displays the quartet `ab|ce` depends on the quartet only.
+
+## Sources
+
+`childClusters_eq_pair` is the lemma of lean4-wastral (`Wastral/Algorithm/DP.lean`,
+`childClusters_eq_pair_of_laminar`) and lean4-astral-ii (`AstralII/Method/Weight.lean`,
+`childClusters_union`), <https://github.com/formal-phylogenetics>, with nonempty members.
+
+## References
+
+* C. Semple, M. Steel, *Phylogenetics*, Oxford University Press, 2003, Section 3.1.
 -/
 
 @[expose] public section
@@ -415,6 +429,53 @@ theorem isBinaryHierarchy_iff_card_childClusters {G : Finset (Finset X)} :
     have := hG.sup_childClusters hA2
     rwa [hch, sup_insert, sup_singleton] at this
 
+/-- In a family of nested or disjoint sets, two disjoint nonempty members are the children of their
+union. -/
+theorem childClusters_eq_pair {H : Finset (Finset X)}
+    (hH : ∀ A ∈ H, ∀ B ∈ H, A ⊆ B ∨ B ⊆ A ∨ Disjoint A B)
+    {B C : Finset X} (hB : B ∈ H) (hC : C ∈ H) (hBC : Disjoint B C) (hBne : B.Nonempty)
+    (hCne : C.Nonempty) : childClusters H (B ∪ C) = {B, C} := by
+  obtain ⟨b, hb⟩ := hBne
+  obtain ⟨c, hc⟩ := hCne
+  have hBlt : B ⊂ B ∪ C :=
+    ⟨subset_union_left, fun h => Finset.disjoint_left.1 hBC (h (mem_union_right _ hc)) hc⟩
+  have hClt : C ⊂ B ∪ C :=
+    ⟨subset_union_right, fun h => Finset.disjoint_left.1 hBC hb (h (mem_union_left _ hb))⟩
+  -- nothing in the family lies strictly between a child and the union
+  have hbetween : ∀ {U V : Finset X}, U ∈ H → V ∈ H → U ∪ V = B ∪ C → Disjoint U V →
+      U.Nonempty → ∀ E ∈ H, U ⊂ E → ¬ E ⊂ B ∪ C := by
+    intro U V hU hV hUV hd hne E hE hlt hltu
+    obtain ⟨x, hxE, hxU⟩ := exists_of_ssubset hlt
+    have hxV : x ∈ V := by
+      have : x ∈ U ∪ V := hUV ▸ hltu.1 hxE
+      exact (mem_union.1 this).resolve_left hxU
+    rcases hH E hE V hV with h | h | h
+    · obtain ⟨u, hu⟩ := hne
+      exact Finset.disjoint_left.1 hd hu (h (hlt.1 hu))
+    · refine not_subset_of_ssubset hltu ?_
+      rw [← hUV]
+      exact union_subset hlt.1 h
+    · exact Finset.disjoint_left.1 h hxE hxV
+  ext D
+  simp only [mem_childClusters, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨hD, hlt, hmax⟩
+    rcases hH D hD B hB with h | h | h
+    · left
+      by_contra hne
+      exact hmax B hB (h.ssubset_of_ne hne) hBlt
+    · left
+      by_contra hne
+      exact hbetween hB hC rfl hBC ⟨b, hb⟩ D hD (h.ssubset_of_ne (Ne.symm hne)) hlt
+    · right
+      have hDC : D ⊆ C := fun x hx =>
+        (mem_union.1 (hlt.1 hx)).resolve_left (Finset.disjoint_left.1 h hx)
+      by_contra hne
+      exact hmax C hC (hDC.ssubset_of_ne hne) hClt
+  · rintro (rfl | rfl)
+    · exact ⟨hB, hBlt, hbetween hB hC rfl hBC ⟨b, hb⟩⟩
+    · exact ⟨hC, hClt, hbetween hC hB (union_comm _ _) hBC.symm ⟨c, hc⟩⟩
+
 /-! ### Children -/
 
 namespace IsHierarchy
@@ -690,30 +751,45 @@ theorem compl_mem_unroot {G : Finset (Finset L)} {A : Finset L} :
 
 end Unroot
 
-/-- Compatibility of two sets of taxa is symmetric. -/
-theorem compatible_symm {A B : Finset X}
-    (h : A ⊆ B ∨ B ⊆ A ∨ Disjoint A B ∨ A ∪ B = univ) :
-    B ⊆ A ∨ A ⊆ B ∨ Disjoint B A ∨ B ∪ A = univ := by
+/-! ### Compatibility -/
+
+/-- Two sets of taxa are compatible as sides of splits: one contains the other, they are disjoint,
+or together they hold every taxon. The splits `A | Aᶜ` and `B | Bᶜ` are compatible (Semple, Steel
+2003, Section 3.1) exactly when `A` and `B` are. -/
+def Compatible (A B : Finset X) : Prop := A ⊆ B ∨ B ⊆ A ∨ Disjoint A B ∨ A ∪ B = univ
+
+theorem Compatible.symm {A B : Finset X} (h : Compatible A B) : Compatible B A := by
   rcases h with h | h | h | h
   · exact Or.inr (Or.inl h)
   · exact Or.inl h
   · exact Or.inr (Or.inr (Or.inl h.symm))
-  · exact Or.inr (Or.inr (Or.inr (union_comm A B ▸ h)))
+  · exact Or.inr (Or.inr (Or.inr (by rwa [union_comm])))
 
-/-- Compatibility of two sets of taxa is preserved by complementing one of them. -/
-private theorem hier_compat_compl {A B : Finset X}
-    (h : A ⊆ B ∨ B ⊆ A ∨ Disjoint A B ∨ A ∪ B = univ) :
-    Aᶜ ⊆ B ∨ B ⊆ Aᶜ ∨ Disjoint Aᶜ B ∨ Aᶜ ∪ B = univ := by
+theorem compatible_comm {A B : Finset X} : Compatible A B ↔ Compatible B A :=
+  ⟨Compatible.symm, Compatible.symm⟩
+
+/-- Compatibility is preserved by complementing the second set. -/
+theorem Compatible.compl_right {A B : Finset X} (h : Compatible A B) : Compatible A Bᶜ := by
   rcases h with h | h | h | h
+  · exact Or.inr (Or.inr (Or.inl (disjoint_left.2 fun x hx hx' => mem_compl.1 hx' (h hx))))
   · refine Or.inr (Or.inr (Or.inr (eq_univ_iff_forall.2 fun x => ?_)))
-    by_cases hx : x ∈ A
-    · exact mem_union_right _ (h hx)
-    · exact mem_union_left _ (mem_compl.2 hx)
-  · exact Or.inr (Or.inr (Or.inl (disjoint_left.2 fun x hxA hxB => mem_compl.1 hxA (h hxB))))
-  · exact Or.inr (Or.inl fun x hxB => mem_compl.2 fun hxA => disjoint_left.1 h hxA hxB)
-  · refine Or.inl fun x hx => ?_
+    by_cases hx : x ∈ B
+    · exact mem_union_left _ (h hx)
+    · exact mem_union_right _ (mem_compl.2 hx)
+  · exact Or.inl (subset_compl_iff_disjoint_right.2 h)
+  · refine Or.inr (Or.inl fun x hx => ?_)
     have : x ∈ A ∪ B := h ▸ mem_univ x
-    exact (mem_union.1 this).resolve_left (mem_compl.1 hx)
+    exact (mem_union.1 this).resolve_right (mem_compl.1 hx)
+
+/-- Compatibility is preserved by complementing the first set. -/
+theorem Compatible.compl_left {A B : Finset X} (h : Compatible A B) : Compatible Aᶜ B :=
+  h.symm.compl_right.symm
+
+/-- Compatibility of two sets of taxa is symmetric. -/
+theorem compatible_symm {A B : Finset X}
+    (h : A ⊆ B ∨ B ⊆ A ∨ Disjoint A B ∨ A ∪ B = univ) :
+    B ⊆ A ∨ A ⊆ B ∨ Disjoint B A ∨ B ∪ A = univ :=
+  Compatible.symm h
 
 /-- The splits of the unrooted tree of a hierarchy are pairwise compatible: for two sides `A`, `B`
 of splits, one contains the other, or they are disjoint, or they cover all taxa. -/
@@ -726,15 +802,42 @@ theorem IsHierarchy.compatible_of_mem_unroot {H : Finset (Finset X)} (hH : IsHie
       · exact Or.inl h
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr (Or.inl h))
-  have right : ∀ A B : Finset X, (A ⊆ B ∨ B ⊆ A ∨ Disjoint A B ∨ A ∪ B = univ) →
-      A ⊆ Bᶜ ∨ Bᶜ ⊆ A ∨ Disjoint A Bᶜ ∨ A ∪ Bᶜ = univ :=
-    fun A B h => compatible_symm (hier_compat_compl (compatible_symm h))
+  change Compatible A B
   rcases mem_unroot.1 hA with ⟨hA', -⟩ | ⟨hA', -⟩ <;>
     rcases mem_unroot.1 hB with ⟨hB', -⟩ | ⟨hB', -⟩
   · exact base A hA' B hB'
-  · simpa only [compl_compl] using right A Bᶜ (base A hA' Bᶜ hB')
-  · simpa only [compl_compl] using hier_compat_compl (base Aᶜ hA' B hB')
-  · simpa only [compl_compl] using right _ _ (hier_compat_compl (base Aᶜ hA' Bᶜ hB'))
+  · simpa only [compl_compl] using Compatible.compl_right (base A hA' Bᶜ hB')
+  · simpa only [compl_compl] using Compatible.compl_left (base Aᶜ hA' B hB')
+  · simpa only [compl_compl] using (Compatible.compl_left (base Aᶜ hA' Bᶜ hB')).compl_right
+
+/-! ### Displayed quartets -/
+
+section Displays
+
+variable {T : Type*} [DecidableEq T]
+
+/-- Whether a rooted tree displays the quartet `ab|ce` does not depend on the order of `a` and
+`b`. -/
+theorem geneTreeDisplays_swap_left (G : Finset (Finset T)) (a b c e : T) :
+    geneTreeDisplays G b a c e = geneTreeDisplays G a b c e := by
+  simp only [geneTreeDisplays, decide_eq_decide]
+  exact exists_congr fun C => and_congr_right fun _ => by tauto
+
+/-- Whether a rooted tree displays the quartet `ab|ce` does not depend on the order of `c` and
+`e`. -/
+theorem geneTreeDisplays_swap_right (G : Finset (Finset T)) (a b c e : T) :
+    geneTreeDisplays G a b e c = geneTreeDisplays G a b c e := by
+  simp only [geneTreeDisplays, decide_eq_decide]
+  exact exists_congr fun C => and_congr_right fun _ => by tauto
+
+/-- Whether a rooted tree displays the quartet `ab|ce` does not depend on the order of the pairs
+`ab` and `ce`. -/
+theorem geneTreeDisplays_swap_pairs (G : Finset (Finset T)) (a b c e : T) :
+    geneTreeDisplays G c e a b = geneTreeDisplays G a b c e := by
+  simp only [geneTreeDisplays, decide_eq_decide]
+  exact exists_congr fun C => and_congr_right fun _ => by tauto
+
+end Displays
 
 /-! ### Rooted triples -/
 

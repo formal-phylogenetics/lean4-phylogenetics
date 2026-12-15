@@ -233,30 +233,10 @@ theorem State.joinedDist_eq_star (D : Finset X → Finset X → ℝ) {A B C : Fi
 
 /-! ### Compatibility -/
 
-/-- Two sets are compatible as sides of splits. -/
-def Compat (A S : Finset X) : Prop := A ⊆ S ∨ S ⊆ A ∨ Disjoint A S ∨ A ∪ S = univ
-
-theorem Compat.symm {A S : Finset X} (h : Compat A S) : Compat S A := by
-  rcases h with h | h | h | h
-  · exact Or.inr (Or.inl h)
-  · exact Or.inl h
-  · exact Or.inr (Or.inr (Or.inl h.symm))
-  · exact Or.inr (Or.inr (Or.inr (by rwa [union_comm])))
-
-theorem Compat.compl_right {A S : Finset X} (h : Compat A S) : Compat A Sᶜ := by
-  rcases h with h | h | h | h
-  · refine Or.inr (Or.inr (Or.inl (disjoint_left.2 fun x hx hx' => mem_compl.1 hx' (h hx))))
-  · refine Or.inr (Or.inr (Or.inr (eq_univ_iff_forall.2 fun x => ?_)))
-    by_cases hx : x ∈ S
-    · exact mem_union_left _ (h hx)
-    · exact mem_union_right _ (mem_compl.2 hx)
-  · exact Or.inl (subset_compl_iff_disjoint_right.2 h)
-  · refine Or.inr (Or.inl fun x hx => ?_)
-    have : x ∈ A ∪ S := h ▸ mem_univ x
-    exact (mem_union.1 this).resolve_right (mem_compl.1 hx)
-
-theorem Compat.compl_left {A S : Finset X} (h : Compat A S) : Compat Aᶜ S :=
-  h.symm.compl_right.symm
+@[deprecated (since := "2026-12-14")] alias Compat := Compatible
+@[deprecated (since := "2026-12-14")] alias Compat.symm := Compatible.symm
+@[deprecated (since := "2026-12-14")] alias Compat.compl_right := Compatible.compl_right
+@[deprecated (since := "2026-12-14")] alias Compat.compl_left := Compatible.compl_left
 
 /-! ### Clusters -/
 
@@ -319,7 +299,7 @@ theorem kin_add_kin_compl (hP : IsClusters P) {S : Finset X} (h : Relevant P S) 
   rw [kin, kin, this, card_filter_add_card_filter_not]
 
 /-- A side with one cluster on one side and one off it has every cluster on one of its sides. -/
-theorem relevant_of_sep (hP : IsClusters P) {S K L : Finset X} (hc : ∀ C ∈ P, Compat C S)
+theorem relevant_of_sep (hP : IsClusters P) {S K L : Finset X} (hc : ∀ C ∈ P, Compatible C S)
     (hK : K ∈ P) (hL : L ∈ P) (hKS : K ⊆ S) (hLS : Disjoint L S) : Relevant P S := by
   intro C hC
   rcases hc C hC with h | h | h | h
@@ -407,7 +387,7 @@ theorem treeMetric_eq_clusterDist (x y : X) :
   simp
 
 /-- The pendant edge splits off a distance: `d(A,C) = d(A,u) + d(u,C)`. -/
-theorem clusterDist_eq_pend_add (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S)
+theorem clusterDist_eq_pend_add (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S)
     {A B C : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hC : C ∈ P) (hAB : A ≠ B) (hAC : A ≠ C)
     (hBC : B ≠ C) (hn : Nbr T A B) :
     clusterDist T w A C = pend T w A + clusterDist T w (A ∪ B) C := by
@@ -479,8 +459,8 @@ theorem clusterDist_nbr (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw :
 
 /-- The union of neighbours is compatible with the tree: they are a cherry of a resolution. -/
 theorem Nbr.compat_union (hT : ∀ A ∈ T, Aᶜ ∈ T) (hP : IsClusters P)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hAB : A ≠ B)
-    (hn : Nbr T A B) {S : Finset X} (hS : S ∈ T) : Compat (A ∪ B) S := by
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hAB : A ≠ B)
+    (hn : Nbr T A B) {S : Finset X} (hS : S ∈ T) : Compatible (A ∪ B) S := by
   have hn' := hn.symm hT
   rcases hc A hA S hS with h | h | h | h
   · rcases hc B hB S hS with h' | h' | h' | h'
@@ -541,7 +521,7 @@ def phi (P : Finset (Finset X)) (S A B : Finset X) : ℝ :=
   ((P.card : ℝ) - 2) * (if A ⊆ S ∧ ¬ B ⊆ S then 1 else 0) -
     (if A ⊆ S then (P.card : ℝ) - kin P S else 0) - (if B ⊆ S then (P.card : ℝ) - kin P S else 0)
 
-theorem clusterDist_eq_sum_relevant (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S)
+theorem clusterDist_eq_sum_relevant (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S)
     {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) :
     clusterDist T w A B = ∑ S ∈ relevantSides T P, if A ⊆ S ∧ ¬ B ⊆ S then w S else 0 := by
   rw [clusterDist, relevantSides, sum_filter, sum_filter]
@@ -552,7 +532,7 @@ theorem clusterDist_eq_sum_relevant (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S
   · rw [ite_eq_right hR]
     exact ite_eq_right fun h => hR (relevant_of_sep hP (fun C hC => hc C hC S hS) hA hB h.1 h.2)
 
-theorem rowC_eq (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A : Finset X} (hA : A ∈ P) :
+theorem rowC_eq (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A : Finset X} (hA : A ∈ P) :
     rowC T w P A =
       ∑ S ∈ relevantSides T P, if A ⊆ S then w S * ((P.card : ℝ) - kin P S) else 0 := by
   have h : ∀ C ∈ P, clusterDist T w A C =
@@ -571,7 +551,7 @@ theorem rowC_eq (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) 
     rw [sum_congr rfl h1, ← sum_filter, sum_const, nsmul_eq_mul, ite_eq_left hAS, h3, mul_comm]
   · simp [hAS]
 
-theorem QC_eq_phi (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B : Finset X}
+theorem QC_eq_phi (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B : Finset X}
     (hA : A ∈ P) (hB : B ∈ P) :
     QC T w P A B = ∑ S ∈ relevantSides T P, w S * phi P S A B := by
   rw [QC, clusterDist_eq_sum_relevant hP hc hA hB, rowC_eq hP hc hA, rowC_eq hP hc hB, mul_sum,
@@ -592,7 +572,7 @@ theorem phi_add_phi_compl (hP : IsClusters P) {S A B : Finset X} (hR : Relevant 
 
 /-- **The criterion as a sum over the edges**: `Q(A,B) = -∑_S w_S g_S(A,B)`. -/
 theorem QC_eq (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw : ∀ A ∈ T, w Aᶜ = w A) (hP : IsClusters P)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) :
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) :
     QC T w P A B = -∑ S ∈ relevantSides T P, w S * g P S A B := by
   have hmem : ∀ S ∈ relevantSides T P, Sᶜ ∈ relevantSides T P := fun S hS => by
     obtain ⟨hS, hR⟩ := mem_filter.1 hS
@@ -628,7 +608,7 @@ theorem kin_self (hP : IsClusters P) {C : Finset X} (hC : C ∈ P) : kin P C = 1
 
 /-- **The comparison, side by side.** Let `S₀` be a side with `A` inside, `B` off and at most half the clusters.
 Then neighbours `K, L` inside `S₀` have `g_S(K,L) ≥ g_S(A,B)` on each side `S`. -/
-theorem g_le (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S') (hP : IsClusters P)
+theorem g_le (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S') (hP : IsClusters P)
     {A B K L S₀ S : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hK : K ∈ P) (hL : L ∈ P) (hAB : A ≠ B)
     (hn : Nbr T K L) (hS₀ : S₀ ∈ T) (hAS₀ : A ⊆ S₀) (hBS₀ : Disjoint B S₀) (hKS₀ : K ⊆ S₀)
     (hhalf : 2 * kin P S₀ ≤ P.card) (hS : S ∈ T) (hR : Relevant P S) : g P S A B ≤ g P S K L := by
@@ -715,8 +695,8 @@ theorem g_le (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Co
 
 /-- **The comparison.** A side `S₀` with `A` inside, `B` off, and at least two clusters and at most half
 of them; neighbours `K, L` inside it beat `A, B`. -/
-theorem QC_lt_of_side (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S')
-    (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S)
+theorem QC_lt_of_side (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S')
+    (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S)
     {A B K L S₀ : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hK : K ∈ P) (hL : L ∈ P) (hAB : A ≠ B)
     (hn : Nbr T K L) (hS₀ : S₀ ∈ T) (hAS₀ : A ⊆ S₀) (hBS₀ : Disjoint B S₀) (hKS₀ : K ⊆ S₀)
     (hLS₀ : L ⊆ S₀) (h2 : 2 ≤ kin P S₀) (hhalf : 2 * kin P S₀ ≤ P.card) :
@@ -740,8 +720,8 @@ theorem QC_lt_of_side (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' 
     linarith
 
 /-- A least side with at least two clusters inside `S₀` has neighbours. -/
-theorem exists_nbr_in_side (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S')
-    (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {S₀ : Finset X} (hS₀ : S₀ ∈ T)
+theorem exists_nbr_in_side (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S')
+    (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {S₀ : Finset X} (hS₀ : S₀ ∈ T)
     (hR₀ : Relevant P S₀) (h2 : 2 ≤ kin P S₀) :
     ∃ K ∈ P, ∃ L ∈ P, K ≠ L ∧ K ⊆ S₀ ∧ L ⊆ S₀ ∧ Nbr T K L := by
   have hne : (T.filter fun S => S ⊆ S₀ ∧ Relevant P S ∧ 2 ≤ kin P S).Nonempty :=
@@ -782,8 +762,8 @@ for trees with polytomies).
 
 `S_kl - S_ij` is a sum over the edges (`QC_eq`). Of the two sides of an edge separating the pair, one has at most half of
 the clusters, and neighbours inside it have a strictly smaller criterion (`QC_lt_of_side`). -/
-theorem exists_QC_lt_of_not_nbr (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compat S S')
-    (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S)
+theorem exists_QC_lt_of_not_nbr (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ T, ∀ S' ∈ T, Compatible S S')
+    (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S)
     {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hAB : A ≠ B) (hn : ¬ Nbr T A B) :
     ∃ K ∈ P, ∃ L ∈ P, K ≠ L ∧ Nbr T K L ∧ QC T w P K L < QC T w P A B := by
   have hw' : ∀ A ∈ T, w Aᶜ = w A := fun A hA => (hw A hA).2
@@ -810,7 +790,7 @@ theorem exists_QC_lt_of_not_nbr (hT : ∀ A ∈ T, Aᶜ ∈ T) (hcT : ∀ S ∈ 
 
 /-- The distance from the new node. -/
 theorem clusterDist_union_eq (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw : ∀ A ∈ T, w Aᶜ = w A)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B C : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hC : C ∈ P)
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B C : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hC : C ∈ P)
     (hAB : A ≠ B) (hAC : A ≠ C) (hBC : B ≠ C) (hn : Nbr T A B) :
     (clusterDist T w A C + clusterDist T w B C - clusterDist T w A B) / 2 =
       clusterDist T w (A ∪ B) C := by
@@ -823,7 +803,7 @@ theorem clusterDist_union_eq (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) 
 
 /-- `r_A - r_B = (n-2) (pend A - pend B)`. -/
 theorem rowC_sub_rowC (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw : ∀ A ∈ T, w Aᶜ = w A)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P)
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P)
     (hAB : A ≠ B) (hn : Nbr T A B) :
     rowC T w P A - rowC T w P B = ((P.card : ℝ) - 2) * (pend T w A - pend T w B) := by
   have hB' : B ∈ P.erase A := mem_erase.2 ⟨hAB.symm, hB⟩
@@ -856,7 +836,7 @@ theorem rowC_sub_rowC (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw : �
 
 /-- **The branch length of Saitou and Nei is the pendant edge.** -/
 theorem branch_eq_pend (hP : IsClusters P) (hT : ∀ A ∈ T, Aᶜ ∈ T) (hw : ∀ A ∈ T, w Aᶜ = w A)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P)
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P)
     (hAB : A ≠ B) (hn : Nbr T A B) (h3 : 3 ≤ P.card) :
     clusterDist T w A B / 2 + (rowC T w P A - rowC T w P B) / (2 * ((P.card : ℝ) - 2)) =
       pend T w A := by
@@ -934,7 +914,7 @@ theorem IsClusters.card_join (hP : IsClusters P) {A B : Finset X} (hA : A ∈ P)
 
 /-- A recorded side is compatible with each active node. -/
 theorem compat_of_inside (hP : IsClusters P) {C S : Finset X} (hC : C ∈ P)
-    (h : ∃ D ∈ P, S ⊆ D ∨ Sᶜ ⊆ D) : Compat C S := by
+    (h : ∃ D ∈ P, S ⊆ D ∨ Sᶜ ⊆ D) : Compatible C S := by
   obtain ⟨D, hD, h⟩ := h
   by_cases hCD : C = D
   · subst hCD
@@ -958,12 +938,12 @@ their distances in `T`. The recorded edges have their pendant lengths. The edges
 every cluster on one side. The recorded edges form a tree. -/
 structure Inv (T : Finset (Finset X)) (w : Finset X → ℝ) (s : State X) : Prop where
   clusters : IsClusters s.active
-  compat : ∀ C ∈ s.active, ∀ S ∈ T, Compat C S
+  compat : ∀ C ∈ s.active, ∀ S ∈ T, Compatible C S
   dist_eq : ∀ C ∈ s.active, ∀ D ∈ s.active, s.dist C D = clusterDist T w C D
   len_eq : ∀ S ∈ s.edges, s.len S = pend T w S
   covered : ∀ S ∈ T, S ∈ s.edges ∨ Relevant s.active S
   edges_inside : ∀ S ∈ s.edges, ∃ C ∈ s.active, S ⊆ C ∨ Sᶜ ⊆ C
-  edges_compat : ∀ S ∈ s.edges, ∀ S' ∈ s.edges, Compat S S'
+  edges_compat : ∀ S ∈ s.edges, ∀ S' ∈ s.edges, Compatible S S'
   edges_compl : ∀ S ∈ s.edges, Sᶜ ∈ s.edges
   edges_nonempty : ∀ S ∈ s.edges, S.Nonempty
 
@@ -1012,7 +992,7 @@ theorem join (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A)
     simp only [mem_insert, mem_singleton] at hS
     tauto
   -- the recorded sides against the old edges
-  have hnew : ∀ S ∈ ({A, Aᶜ, B, Bᶜ} : Finset (Finset X)), ∀ S' ∈ s.edges, Compat S S' := by
+  have hnew : ∀ S ∈ ({A, Aᶜ, B, Bᶜ} : Finset (Finset X)), ∀ S' ∈ s.edges, Compatible S S' := by
     intro S hS S' hS'
     have hAc := compat_of_inside hP hA (h.edges_inside S' hS')
     have hBc := compat_of_inside hP hB (h.edges_inside S' hS')
@@ -1021,9 +1001,9 @@ theorem join (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ = w A)
     · exact hAc.compl_left
     · exact hBc
     · exact hBc.compl_left
-  have hAA : Compat A A := Or.inl (Subset.refl _)
-  have hBB : Compat B B := Or.inl (Subset.refl _)
-  have hABc : Compat A B := Or.inr (Or.inr (Or.inl hd))
+  have hAA : Compatible A A := Or.inl (Subset.refl _)
+  have hBB : Compatible B B := Or.inl (Subset.refl _)
+  have hABc : Compatible A B := Or.inr (Or.inr (Or.inl hd))
   refine ⟨hP.join hA hB, fun C hC S hS' => ?_, fun E hE F hF => ?_, fun S hS' => ?_,
     fun S hS' => ?_, fun S hS' => ?_, fun S hS' S' hS'' => ?_, fun S hS' => ?_, fun S hS' => ?_⟩
   · -- compatibility
@@ -1243,7 +1223,7 @@ theorem output_spec (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ
         · exact hact_mem hE hEu
         · exact hact_mem hF hFu
       · exact mem_union_right _ h'
-  have hEFc : Compat E F := Or.inr (Or.inr (Or.inl hd))
+  have hEFc : Compatible E F := Or.inr (Or.inr (Or.inl hd))
   have hsplit : IsSplitFamily s.output.1 := by
     refine ⟨fun S hS' => ?_, fun S hS' => ?_, fun S hS' => ?_, fun x => hsubT (hS.singleton_mem x),
       fun S hS' S' hS'' => ?_⟩
@@ -1259,7 +1239,7 @@ theorem output_spec (hS : IsSplitFamily T) (hw : ∀ A ∈ T, 0 < w A ∧ w Aᶜ
       · exact hmem.2 (Or.inl (Or.inr hFE.symm))
       · exact hmem.2 (Or.inl (Or.inl (by rw [hFE, compl_compl])))
       · exact hmem.2 (Or.inr (h.edges_compl S hS'))
-    · change Compat S S'
+    · change Compatible S S'
       rcases hmem.1 hS' with (rfl | rfl) | hS' <;> rcases hmem.1 hS'' with (rfl | rfl) | hS''
       · exact Or.inl (Subset.refl _)
       · exact hEFc
@@ -1360,9 +1340,9 @@ theorem Run.output_spec {T : Finset (Finset X)} {w : Finset X → ℝ} (hT : IsU
 /-! ### Neighbours in a resolution, and cherries -/
 
 /-- Neighbours are exactly the clusters whose union is compatible with the tree. -/
-theorem nbr_iff_compat (hT : ∀ A ∈ T, Aᶜ ∈ T) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S)
+theorem nbr_iff_compat (hT : ∀ A ∈ T, Aᶜ ∈ T) (hP : IsClusters P) (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S)
     {A B : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hAB : A ≠ B) :
-    Nbr T A B ↔ ∀ S ∈ T, Compat (A ∪ B) S := by
+    Nbr T A B ↔ ∀ S ∈ T, Compatible (A ∪ B) S := by
   refine ⟨fun hn S hS => hn.compat_union hT hP hc hA hB hAB hS, fun h S hS hAS hBS => ?_⟩
   obtain ⟨a, ha⟩ := hP.nonempty A hA
   obtain ⟨b, hb⟩ := hP.nonempty B hB
@@ -1382,17 +1362,17 @@ theorem nbr_iff_compat (hT : ∀ A ∈ T, Aᶜ ∈ T) (hP : IsClusters P) (hc : 
 /-- **Neighbours are a cherry of a resolution of the tree**, when there is a third cluster: with the split of
 `A ∪ B` added, the family of sides is a tree. -/
 theorem Nbr.isResolutionOf (hX : 2 ≤ Fintype.card X) (hS : IsSplitFamily T) (hP : IsClusters P)
-    (hc : ∀ C ∈ P, ∀ S ∈ T, Compat C S) {A B C : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hC : C ∈ P)
+    (hc : ∀ C ∈ P, ∀ S ∈ T, Compatible C S) {A B C : Finset X} (hA : A ∈ P) (hB : B ∈ P) (hC : C ∈ P)
     (hAB : A ≠ B) (hAC : A ≠ C) (hBC : B ≠ C) (hn : Nbr T A B) :
     IsResolutionOf (insert (A ∪ B) (insert (A ∪ B)ᶜ T)) T := by
-  have hU : ∀ S ∈ T, Compat (A ∪ B) S := fun S hS' => hn.compat_union hS.compl_mem hP hc hA hB hAB hS'
+  have hU : ∀ S ∈ T, Compatible (A ∪ B) S := fun S hS' => hn.compat_union hS.compl_mem hP hc hA hB hAB hS'
   obtain ⟨a, ha⟩ := hP.nonempty A hA
   obtain ⟨c, hc'⟩ := hP.nonempty C hC
   have hcU : c ∉ A ∪ B := fun h => by
     rcases mem_union.1 h with h | h
     · exact disjoint_left.1 (hP.disjoint A hA C hC hAC) h hc'
     · exact disjoint_left.1 (hP.disjoint B hB C hC hBC) h hc'
-  have hUU : Compat (A ∪ B) (A ∪ B) := Or.inl (Subset.refl _)
+  have hUU : Compatible (A ∪ B) (A ∪ B) := Or.inl (Subset.refl _)
   refine ⟨(isUnrootedTree_iff hX _).2 ⟨fun S hS' => ?_, fun S hS' => ?_, fun S hS' => ?_, fun x => ?_,
     fun S hS' S' hS'' => ?_⟩, fun S hS' => mem_insert_of_mem (mem_insert_of_mem hS')⟩
   · simp only [mem_insert] at hS'
@@ -1411,7 +1391,7 @@ theorem Nbr.isResolutionOf (hX : 2 ≤ Fintype.card X) (hS : IsSplitFamily T) (h
     · exact Or.inl (compl_compl _)
     · exact Or.inr (Or.inr (hS.compl_mem S hS'))
   · exact mem_insert_of_mem (mem_insert_of_mem (hS.singleton_mem x))
-  · change Compat S S'
+  · change Compatible S S'
     simp only [mem_insert] at hS' hS''
     rcases hS' with rfl | rfl | hS' <;> rcases hS'' with rfl | rfl | hS''
     · exact hUU
@@ -1551,48 +1531,7 @@ theorem cherry_of_isQMin {T : Finset (Finset X)} {w : Finset X → ℝ} (hT : Is
 
 /-! ### The output is a binary tree -/
 
-/-- A cluster that is the union of two disjoint members of a hierarchy has these as its children. -/
-theorem childClusters_eq_pair {H : Finset (Finset X)} (hH : ∀ A ∈ H, ∀ B ∈ H, A ⊆ B ∨ B ⊆ A ∨ Disjoint A B)
-    {B C : Finset X} (hB : B ∈ H) (hC : C ∈ H) (hBC : Disjoint B C) (hBne : B.Nonempty)
-    (hCne : C.Nonempty) : childClusters H (B ∪ C) = {B, C} := by
-  obtain ⟨b, hb⟩ := hBne
-  obtain ⟨c, hc⟩ := hCne
-  have hBlt : B ⊂ B ∪ C := ⟨subset_union_left, fun h => disjoint_left.1 hBC (h (mem_union_right _ hc)) hc⟩
-  have hClt : C ⊂ B ∪ C := ⟨subset_union_right, fun h => disjoint_left.1 hBC hb (h (mem_union_left _ hb))⟩
-  -- nothing in the hierarchy lies strictly between a child and the union
-  have hbetween : ∀ {U V : Finset X}, U ∈ H → V ∈ H → U ∪ V = B ∪ C → Disjoint U V → U.Nonempty →
-      ∀ E ∈ H, U ⊂ E → ¬ E ⊂ B ∪ C := by
-    intro U V hU hV hUV hd hne E hE hlt hltu
-    obtain ⟨x, hxE, hxU⟩ := exists_of_ssubset hlt
-    have hxV : x ∈ V := by
-      have : x ∈ U ∪ V := hUV ▸ hltu.1 hxE
-      exact (mem_union.1 this).resolve_left hxU
-    rcases hH E hE V hV with h | h | h
-    · obtain ⟨u, hu⟩ := hne
-      exact disjoint_left.1 hd hu (h (hlt.1 hu))
-    · refine not_subset_of_ssubset hltu ?_
-      rw [← hUV]
-      exact union_subset hlt.1 h
-    · exact disjoint_left.1 h hxE hxV
-  ext D
-  simp only [mem_childClusters, mem_insert, mem_singleton]
-  constructor
-  · rintro ⟨hD, hlt, hmax⟩
-    rcases hH D hD B hB with h | h | h
-    · left
-      by_contra hne
-      exact hmax B hB (h.ssubset_of_ne hne) hBlt
-    · left
-      by_contra hne
-      exact hbetween hB hC rfl hBC ⟨b, hb⟩ D hD (h.ssubset_of_ne (Ne.symm hne)) hlt
-    · right
-      have hDC : D ⊆ C := fun x hx =>
-        (mem_union.1 (hlt.1 hx)).resolve_left (disjoint_left.1 h hx)
-      by_contra hne
-      exact hmax C hC (hDC.ssubset_of_ne hne) hClt
-  · rintro (rfl | rfl)
-    · exact ⟨hB, hBlt, hbetween hB hC rfl hBC ⟨b, hb⟩⟩
-    · exact ⟨hC, hClt, hbetween hC hB (union_comm _ _) hBC.symm ⟨c, hc⟩⟩
+@[deprecated (since := "2026-12-14")] alias childClusters_eq_pair := Phylogenetics.childClusters_eq_pair
 
 /-- The structure of a run on any input: the clusters `R` recorded so far form, with the active nodes, a binary
 forest. -/
@@ -1838,7 +1777,7 @@ theorem BinInv.isBinaryTree {R : Finset (Finset X)} {s : State X} (h : BinInv R 
         obtain ⟨b, hb⟩ := hBne
         exact disjoint_left.1 hdis hb hb
     obtain ⟨B, hB, C, hC, hdis, hBne, hCne, rfl, hBC⟩ := hdec
-    rw [childClusters_eq_pair hlam hB hC hdis hBne hCne, card_pair hBC]
+    rw [Phylogenetics.childClusters_eq_pair hlam hB hC hdis hBne hCne, card_pair hBC]
 
 /-- **The output of a run of neighbor joining is a binary tree**, on any input: this needs no property of the
 distances. -/
