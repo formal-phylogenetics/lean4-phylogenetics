@@ -27,6 +27,7 @@ public import Phylogenetics.Computation.ThreeTaxa
 public import Phylogenetics.Computation.Toolkit
 public import Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 public import Phylogenetics.ForMathlib.Analysis.MatrixExponential
+public import Phylogenetics.ForMathlib.Analysis.SpecialFunctions.GibbsInequality
 public import Phylogenetics.ForMathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import Phylogenetics.ForMathlib.Data.Fin.Basic
 public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
@@ -39,6 +40,7 @@ public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 public import Phylogenetics.ForMathlib.MeasureTheory.WithTop
 public import Phylogenetics.ForMathlib.Probability.Distributions.Exponential
+public import Phylogenetics.ForMathlib.Probability.Distributions.Gaussian
 public import Phylogenetics.ForMathlib.Probability.Independence.Pi
 public import Phylogenetics.ForMathlib.Probability.UniformOn
 public import Phylogenetics.Graph.Basic
