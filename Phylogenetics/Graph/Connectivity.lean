@@ -12,6 +12,7 @@ deleting one of two parallel arcs does not delete both.
 ## Main results
 
 * `AdjOn`, `Walks`, `IsConnected`: undirected walks using allowed arcs.
+* `Joins`, `cycleNodes`: the two ends of an arc, in either order, and the ends of a set of arcs.
 * `mem_iff_mem_of_walks`: a cut that no allowed arc crosses does not separate the ends of a walk.
 * `isBridge_iff_not_walks_delete`: Mathlib's bridges, defined through singleton cuts, are the arcs whose
   deletion separates their ends.
@@ -33,6 +34,41 @@ def AdjOn (F : Set E) (u v : V) : Prop :=
 def Walks (F : Set E) : V → V → Prop := Relation.ReflTransGen (G.AdjOn F)
 
 def IsConnected : Prop := ∀ u v, G.Walks Set.univ u v
+
+/-- The arc `e` joins the vertices `u` and `w`, in one direction or the other.
+
+From lean4-banos2019 (`Banos2019/Network/Cycle.lean`) and lean4-allman2023
+(`Allman2023/Networks/TreeSuppression.lean`, `Ends`), <https://github.com/formal-phylogenetics>. -/
+def Joins (e : E) (u w : V) : Prop :=
+  (G.source e = u ∧ G.target e = w) ∨ (G.source e = w ∧ G.target e = u)
+
+/-- The vertices of a set of arcs: their ends.
+
+From lean4-banos2019 (`Banos2019/Network/Cycle.lean`) and lean4-allman2023
+(`Allman2023/LargeNetworks/SubgraphBlobs.lean`, `arcVertices`),
+<https://github.com/formal-phylogenetics>. -/
+def cycleNodes (C : Set E) : Set V :=
+  {u | ∃ e ∈ C, G.source e = u ∨ G.target e = u}
+
+variable {G} in
+theorem Joins.symm {e : E} {u w : V} (h : G.Joins e u w) : G.Joins e w u := Or.symm h
+
+variable {G} in
+/-- An arc joining two vertices is a step of a walk. -/
+theorem Joins.adjOn {F : Set E} {e : E} (he : e ∈ F) {u w : V} (h : G.Joins e u w) :
+    G.AdjOn F u w :=
+  ⟨e, he, h⟩
+
+theorem adjOn_iff_exists_joins {F : Set E} {u w : V} : G.AdjOn F u w ↔ ∃ e ∈ F, G.Joins e u w :=
+  Iff.rfl
+
+variable {G} in
+theorem source_mem_cycleNodes {C : Set E} {e : E} (he : e ∈ C) : G.source e ∈ G.cycleNodes C :=
+  ⟨e, he, Or.inl rfl⟩
+
+variable {G} in
+theorem target_mem_cycleNodes {C : Set E} {e : E} (he : e ∈ C) : G.target e ∈ G.cycleNodes C :=
+  ⟨e, he, Or.inr rfl⟩
 
 theorem adjOn_symm {F : Set E} {u v : V} (h : G.AdjOn F u v) :
     G.AdjOn F v u := by

@@ -234,6 +234,15 @@ def IsTree : Prop :=
 def toSimpleGraph : SimpleGraph V := SimpleGraph.fromRel G.Adj
 
 variable {G} in
+/-- A tree has no loop.
+
+From lean4-banos2019 (`Banos2019/Identify/TreeIso.lean`, `isTree_source_ne_target`) and
+lean4-allman2023 (`Allman2023/Networks/TreeSuppression.lean`, `source_ne_target`),
+<https://github.com/formal-phylogenetics>. -/
+theorem IsTree.source_ne_target (hG : G.IsTree) (e : E) : G.source e ≠ G.target e := fun h =>
+  hG.2 e (h ▸ .refl)
+
+variable {G} in
 /-- A multigraph tree is a tree in the sense of Mathlib. -/
 theorem IsTree.toSimpleGraph_isTree [Nonempty V] (h : G.IsTree) : G.toSimpleGraph.IsTree := by
   obtain ⟨hconn, hcyc⟩ := h
