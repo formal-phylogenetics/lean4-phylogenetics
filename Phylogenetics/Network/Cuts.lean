@@ -24,7 +24,8 @@ split is a statement about each taxon separately:
   `Separates.mono`.
 * `HasCutSplit.hasCutSplitOn_quartet`: the forward direction of Huber et al. (2025, Theorem 5.1).
 * The path lemmas `avoidingReach_of_reaches_source`, `avoidingReach_of_target_reaches`,
-  `target_reaches_of_not_avoidingReach`, `reaches_source_of_not_avoidingReach`, `Dominates.isBelow`,
+  `target_reaches_of_not_avoidingReach`, `reaches_source_of_not_avoidingReach`, `reaches_split`,
+  `avoiding_split`, `Dominates.isBelow`, `IsBelow.of_above`, `IsBelow.reaches_or_reaches`,
   `Dominates.reaches_or_reaches`, `exists_reaches_leaf`.
 
 ## References
@@ -68,6 +69,11 @@ theorem AvoidingReach.reaches {e : E} {u v : V} (h : N.AvoidingReach e u v) :
 theorem not_reaches_target_source (hA : N.graph.IsAcyclic) (e : E) :
     ¬ N.graph.Reaches (N.graph.target e) (N.graph.source e) := fun h =>
   hA _ (Relation.TransGen.head' ⟨e, rfl, rfl⟩ h)
+
+/-- In a phylogenetic network the target of an arc does not reach its source. -/
+theorem IsPhylogenetic.not_reaches_target_source (hN : N.IsPhylogenetic) (e : E) :
+    ¬ N.graph.Reaches (N.graph.target e) (N.graph.source e) :=
+  RootedNetwork.not_reaches_target_source hN.acyclic e
 
 /-- By acyclicity, a path ending above an arc avoids it. -/
 theorem avoidingReach_of_reaches_source (hA : N.graph.IsAcyclic) {e : E} {u v : V}
@@ -121,6 +127,42 @@ theorem reaches_source_of_not_avoidingReach {e : E} {u v : V} (huv : N.graph.Rea
       · exact absurd (ha.tail ⟨f, hfe, rfl, rfl⟩) hne
       · exact ih ha
 
+/-- A path either avoids the arc `e` or passes through it.
+
+From lean4-allman2023 (`Allman2023/LargeNetworks/CutOrder.lean`) and lean4-ectoblob
+(`Ectoblob/Consistency/FalseEdge.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem reaches_split (e : E) {u v : V} (h : N.graph.Reaches u v) :
+    N.AvoidingReach e u v ∨
+      (N.graph.Reaches u (N.graph.source e) ∧ N.graph.Reaches (N.graph.target e) v) := by
+  induction h with
+  | refl => exact Or.inl .refl
+  | tail hab hbc ih =>
+    obtain ⟨g, hg1, hg2⟩ := hbc
+    by_cases hge : g = e
+    · subst hge
+      exact Or.inr ⟨hg1 ▸ hab, hg2 ▸ .refl⟩
+    · rcases ih with ih | ⟨h1, h2⟩
+      · exact Or.inl (ih.tail ⟨g, hge, hg1, hg2⟩)
+      · exact Or.inr ⟨h1, h2.tail ⟨g, hg1, hg2⟩⟩
+
+/-- A path avoiding the arc `e` either avoids the arc `f`, or passes through `f` while avoiding `e`.
+
+From lean4-allman2023 (`Allman2023/LargeNetworks/CutOrder.lean`) and lean4-ectoblob
+(`Ectoblob/Consistency/FalseEdge.lean`), <https://github.com/formal-phylogenetics>. -/
+theorem avoiding_split (e f : E) {u v : V} (h : N.AvoidingReach e u v) :
+    N.AvoidingReach f u v ∨
+      (N.AvoidingReach e u (N.graph.source f) ∧ N.AvoidingReach e (N.graph.target f) v) := by
+  induction h with
+  | refl => exact Or.inl .refl
+  | tail hab hbc ih =>
+    obtain ⟨g, hne, hg1, hg2⟩ := hbc
+    by_cases hgf : g = f
+    · subst hgf
+      exact Or.inr ⟨hg1 ▸ hab, hg2 ▸ .refl⟩
+    · rcases ih with ih | ⟨h1, h2⟩
+      · exact Or.inl (ih.tail ⟨g, hgf, hg1, hg2⟩)
+      · exact Or.inr ⟨h1, h2.tail ⟨g, hne, hg1, hg2⟩⟩
+
 /-- The part of a path before its first use of the arc `g` keeps avoiding what the path avoids. -/
 theorem AvoidingReach.source_of_not_avoidingReach {g h : E} {u v : V}
     (hv : N.AvoidingReach h u v) (hne : ¬ N.AvoidingReach g u v) :
@@ -162,16 +204,36 @@ theorem exists_reaches_leaf (hN : N.IsPhylogenetic) (v : V) :
       obtain ⟨x, hx⟩ := ih (N.graph.target e) (.single ⟨e, rfl, rfl⟩)
       exact ⟨x, hx.head ⟨e, rfl, rfl⟩⟩
 
+/-- What is below a lower arc is below a higher one.
+
+From lean4-phylo-network (`PhyloNetwork/External/HuberEtAl2025/Theorem51.lean`), lean4-allman2023
+(`Allman2023/LargeNetworks/CutOrder.lean`, `isBelow_of_above`) and lean4-ectoblob
+(`Ectoblob/Resolving/Remark33.lean`, `isBelow_of_reaches`), <https://github.com/formal-phylogenetics>. -/
+theorem IsBelow.of_above {e f : E} {x : X}
+    (h : N.graph.Reaches (N.graph.target e) (N.graph.source f)) (hb : N.IsBelow f x) :
+    N.IsBelow e x :=
+  (h.tail ⟨f, rfl, rfl⟩).trans hb
+
+/-- An arc above a taxon and a distinct arc dominating it are ordered: they lie on a common path.
+
+From lean4-allman2023 (`Allman2023/LargeNetworks/CutOrder.lean`, `order_of_isBelow_of_dominates`),
+<https://github.com/formal-phylogenetics>. -/
+theorem IsBelow.reaches_or_reaches (hN : N.IsPhylogenetic) {e f : E} {x : X}
+    (hb : N.IsBelow e x) (hd : N.Dominates f x) (hne : e ≠ f) :
+    N.graph.Reaches (N.graph.target e) (N.graph.source f) ∨
+      N.graph.Reaches (N.graph.target f) (N.graph.source e) := by
+  rcases reaches_split f (hN.root_reaches (N.graph.source e)) with h1 | ⟨-, h1⟩
+  · rcases reaches_split f hb with h2 | ⟨h2, -⟩
+    · exact absurd ((h1.trans (Relation.ReflTransGen.single ⟨e, hne, rfl, rfl⟩)).trans h2) hd
+    · exact Or.inl h2
+  · exact Or.inr h1
+
 /-- Two distinct arcs dominating one taxon are ordered: they lie on a common path. -/
 theorem Dominates.reaches_or_reaches (hN : N.IsPhylogenetic) {g g' : E} {x : X}
     (hg : N.Dominates g x) (hg' : N.Dominates g' x) (hne : g ≠ g') :
     N.graph.Reaches (N.graph.target g) (N.graph.source g') ∨
-      N.graph.Reaches (N.graph.target g') (N.graph.source g) := by
-  by_cases h : N.AvoidingReach g' N.root (N.graph.source g)
-  · left
-    refine reaches_source_of_not_avoidingReach (hg.isBelow hN) fun h₂ => hg' ?_
-    exact (h.tail ⟨g, hne, rfl, rfl⟩).trans h₂
-  · exact Or.inr (target_reaches_of_not_avoidingReach (hN.root_reaches _) h)
+      N.graph.Reaches (N.graph.target g') (N.graph.source g) :=
+  (hg.isBelow hN).reaches_or_reaches hN hg' hne
 
 /-! ### The two directions of the characterization -/
 
