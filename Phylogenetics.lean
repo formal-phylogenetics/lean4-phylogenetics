@@ -34,6 +34,7 @@ public import Phylogenetics.ForMathlib.Data.Finset.Basic
 public import Phylogenetics.ForMathlib.Data.Finset.Card
 public import Phylogenetics.ForMathlib.Data.Matrix.Mul
 public import Phylogenetics.ForMathlib.Data.Set.Card
+public import Phylogenetics.ForMathlib.Logic.Relation
 public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 public import Phylogenetics.ForMathlib.MeasureTheory.WithTop

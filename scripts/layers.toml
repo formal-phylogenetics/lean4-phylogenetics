@@ -11,7 +11,7 @@ imports = []
 # Directed multigraphs with named arcs, their connectivity, bridges and blobs.
 [units.Graphs]
 paths = ["Phylogenetics/Graph"]
-imports = []
+imports = ["ForMathlib"]
 
 # Trees: rooted trees as hierarchies, unrooted trees as split families, quartets, tree metrics,
 # neighbor joining, ASTRAL's dynamic program, gene trees.

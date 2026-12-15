@@ -1,6 +1,7 @@
 module
 
 public import Phylogenetics.Graph.Basic
+public import Phylogenetics.ForMathlib.Logic.Relation
 
 /-!
 # Walks and bridges in directed multigraphs
@@ -102,16 +103,8 @@ theorem isBridge_iff_not_walks_delete (e : E) :
 
 /-- Strictly increasing vertex ranks prohibit directed cycles. -/
 theorem isAcyclic_of_rank (rank : V → ℕ)
-    (hrank : ∀ e, rank (G.source e) < rank (G.target e)) : G.IsAcyclic := by
-  have strict : ∀ {u v}, Relation.TransGen G.Adj u v → rank u < rank v := by
-    intro u v h
-    induction h using Relation.TransGen.trans_induction_on with
-    | single h =>
-      obtain ⟨e, rfl, rfl⟩ := h
-      exact hrank e
-    | trans _ _ ih ih' => exact lt_trans ih ih'
-  intro v h
-  exact lt_irrefl (rank v) (strict h)
+    (hrank : ∀ e, rank (G.source e) < rank (G.target e)) : G.IsAcyclic :=
+  Relation.not_transGen_self_of_forall_lt rank (by rintro _ _ ⟨e, rfl, rfl⟩; exact hrank e)
 
 
 /-- With finitely many arcs, zero outdegree means that no arc leaves the vertex. -/
