@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Phylogenetics.ForMathlib.Analysis.MatrixExponential
 public import Phylogenetics.Coalescent.Forest
 public import Phylogenetics.Coalescent.Defs
 public import Mathlib.Tactic.Linarith
@@ -46,7 +47,8 @@ which merges a uniformly chosen pair of roots at each step.
 Matrices carry no canonical norm, so the entries of `exp(tQ)` are computed from the exponential
 series with the `L∞` operator norm (`Matrix.Norms.Operator`) opened locally, as in
 `Mathlib/Analysis/Normed/Algebra/MatrixExponential.lean`. Nonnegativity of `exp(tQ)` for `t ≥ 0`
-uses uniformization: `tQ = tP - tc · 1` with `P = Q + c · 1` entrywise nonnegative.
+is `Matrix.exp_smul_nonneg`, by uniformization: `tQ = tP - tc · 1` with `P = Q + c · 1` entrywise
+nonnegative.
 -/
 
 @[expose] public section
@@ -346,10 +348,8 @@ theorem kingmanTransition_zero :
   simp [kingmanTransition]
 
 theorem kingmanTransition_add (s t : ℝ) :
-    kingmanTransition (L := L) (s + t) = kingmanTransition s * kingmanTransition t := by
-  unfold kingmanTransition
-  rw [add_smul]
-  exact Matrix.exp_add_of_commute _ _ (((Commute.refl _).smul_left s).smul_right t)
+    kingmanTransition (L := L) (s + t) = kingmanTransition s * kingmanTransition t :=
+  Matrix.exp_add_smul _ s t
 
 /-- A forest with at most one root does not change. -/
 theorem kingmanTransition_of_card_roots_le_one {F : Finset (Finset L)} (hF : IsForest F)
@@ -371,59 +371,10 @@ theorem kingmanTransition_apply_self {F : Finset (Finset L)} (hF : IsForest F) (
 
 theorem kingmanTransition_nonneg {t : ℝ} (ht : 0 ≤ t) (F G : Finset (Finset L)) :
     0 ≤ kingmanTransition t F G := by
-  -- uniformization: `tQ = tP - tc · 1` with `P = Q + c · 1` entrywise nonnegative
-  set Q := kingmanGenerator (L := L) with hQ
-  set c : ℝ := ∑ F : Finset (Finset L), (((#(roots F)).choose 2 : ℕ) : ℝ)
-  set P : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ := Q + c • 1 with hPdef
-  have hP : ∀ F G, 0 ≤ P F G := by
-    intro F G
-    rw [hPdef, Matrix.add_apply, Matrix.smul_apply, fact_one_apply, smul_eq_mul, hQ]
-    unfold kingmanGenerator
-    by_cases h : G = F
-    · subst h
-      simp only [ite_true, mul_one]
-      have : (((#(roots G)).choose 2 : ℕ) : ℝ) ≤ c :=
-        Finset.single_le_sum
-          (f := fun F : Finset (Finset L) => (((#(roots F)).choose 2 : ℕ) : ℝ))
-          (fun F _ => by positivity) (Finset.mem_univ G)
-      linarith
-    · simp only [ite_eq_right h, mul_zero, add_zero]
-      split_ifs <;> norm_num
-  have hPn : ∀ n F G, 0 ≤ (P ^ n) F G := by
-    intro n
-    induction n with
-    | zero => intro F G; rw [pow_zero, fact_one_apply]; split_ifs <;> norm_num
-    | succ n ih =>
-      intro F G
-      rw [pow_succ', Matrix.mul_apply]
-      exact Finset.sum_nonneg fun F' _ => mul_nonneg (hP F F') (ih F' G)
-  have hexpP : ∀ F G, 0 ≤ NormedSpace.exp (t • P) F G := by
-    intro F G
-    refine (hasSum_exp_apply (t • P) F G).nonneg fun n => ?_
-    rw [smul_pow, Matrix.smul_apply, smul_eq_mul]
-    exact mul_nonneg (by positivity) (mul_nonneg (pow_nonneg ht n) (hPn n F G))
-  have hscal : ∀ (r : ℝ) (F G : Finset (Finset L)), 0 ≤
-      NormedSpace.exp (r • (1 : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ)) F G := by
-    intro r F G
-    have h := hasSum_exp_apply
-      (r • (1 : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ)) F G
-    simp_rw [smul_pow, one_pow, Matrix.smul_apply, fact_one_apply, smul_eq_mul] at h
-    by_cases hGF : G = F
-    · simp only [ite_eq_left hGF, mul_one] at h
-      have h' : HasSum (fun n : ℕ => r ^ n / (n.factorial : ℝ)) (Real.exp r) := by
-        rw [Real.exp_eq_exp_ℝ]
-        exact NormedSpace.expSeries_div_hasSum_exp r
-      rw [h.unique (by convert h' using 1; funext n; ring)]
-      exact (Real.exp_pos r).le
-    · simp only [ite_eq_right hGF, mul_zero] at h
-      rw [h.unique hasSum_zero]
-  have hsplit : t • Q =
-      t • P + (-(t * c)) • (1 : Matrix (Finset (Finset L)) (Finset (Finset L)) ℝ) := by
-    rw [hPdef, smul_add, smul_smul, add_assoc, ← add_smul]
-    simp
-  show 0 ≤ NormedSpace.exp (t • Q) F G
-  rw [hsplit, Matrix.exp_add_of_commute _ _ ((Commute.one_right _).smul_right _), Matrix.mul_apply]
-  exact Finset.sum_nonneg fun F' _ => mul_nonneg (hexpP F F') (hscal _ F' G)
+  refine Matrix.exp_smul_nonneg (fun F G hFG => ?_) ht F G
+  unfold kingmanGenerator
+  rw [ite_eq_right (Ne.symm hFG)]
+  split_ifs <;> norm_num
 
 /-- The rows of the powers of the generator at a forest sum to `0` (except for the identity). -/
 private theorem fact_sum_kingmanGenerator_pow {F : Finset (Finset L)} (hF : IsForest F) (n : ℕ) :
