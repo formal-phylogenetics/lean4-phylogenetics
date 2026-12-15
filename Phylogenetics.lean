@@ -146,9 +146,6 @@ public import Phylogenetics.Network.PendantCuts
 public import Phylogenetics.Network.Quartets
 public import Phylogenetics.Network.Semidirected
 public import Phylogenetics.Network.TreeOfBlobs
-public import Phylogenetics.Tree.Amalgamation.Cases
-public import Phylogenetics.Tree.Amalgamation.Conquer
-public import Phylogenetics.Tree.Amalgamation.Graph
 public import Phylogenetics.Tree.AstralDP
 public import Phylogenetics.Tree.Defs
 public import Phylogenetics.Tree.Detach
