@@ -283,11 +283,8 @@ theorem isBelowOff_insert_iff {k e : E} {x : X}
       exact hx hr
     exact ⟨by simp [hek, he], hr.insert_of_not_reaches hx⟩
 
-/-- The root has no parent. -/
-theorem target_ne_root_of_isPhylogenetic (hN : N.IsPhylogenetic) (f : E) :
-    N.graph.target f ≠ N.root := by
-  have : Finite E := hN.finite_arcs
-  exact (N.graph.indegree_eq_zero_iff N.root).mp hN.root_indegree f
+@[deprecated (since := "2026-12-14")]
+alias target_ne_root_of_isPhylogenetic := IsPhylogenetic.target_ne_root
 
 /-- A taxon is a sink. -/
 theorem eq_of_leaf_reachesOff_leaf (hN : N.IsPhylogenetic) {x y : X}

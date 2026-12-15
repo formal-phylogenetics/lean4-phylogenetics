@@ -414,7 +414,7 @@ theorem exists_history_cherry (hN : N.IsPhylogenetic) (hθ : N.IsMetric θ) (hρ
   have hlen : 0 < θ.length e := hθ.1 e (isTreeArc_of_dominates hN (hd x₀ hx₀))
   have hsrc : ∀ g, N.graph.source g = v → g ≠ e := by
     rintro g hgv rfl
-    exact source_ne_target hN g hgv
+    exact hN.source_ne_target g hgv
   have hu : ∀ u ∈ (belowSet N e).erase v,
       vertexWeight N θ ρ (taxaInj N Y) u bot (Function.update top e (insert P (top e))) =
         vertexWeight N θ ρ (taxaInj N Y) u bot top := by

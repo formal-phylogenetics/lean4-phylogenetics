@@ -43,13 +43,6 @@ open Finset
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-- `unroot` is closed under complements. -/
-private theorem steel_compl_mem_unroot {G : Finset (Finset X)} {A : Finset X}
-    (h : A ∈ unroot G) : Aᶜ ∈ unroot G := by
-  rw [mem_unroot] at h ⊢
-  rw [compl_compl]
-  exact h.symm
-
 /-- A split `A | Aᶜ` (with both sides of size at least 2) is a split of `σ⁻` if and only if every
 quartet `aa'|bb'` (`a ≠ a'` in `A`, `b ≠ b'` in `Aᶜ`) is displayed by `σ⁻`, that is, separated by
 some split of `σ⁻`. -/
@@ -204,7 +197,7 @@ theorem exists_distinguishing_quartet (σ : SpeciesTree X) {A : Finset X}
     rw [compl_compl] at hb hb'
     refine ⟨b, hb, b', hb', a, ha, a', ha', hbb, haa, ?_⟩
     intro C hC hbC hb'C haC ha'C
-    have := h Cᶜ (steel_compl_mem_unroot hC) (mem_compl.2 haC) (mem_compl.2 ha'C)
+    have := h Cᶜ (compl_mem_unroot.2 hC) (mem_compl.2 haC) (mem_compl.2 ha'C)
       (fun h' => mem_compl.1 h' hbC) (fun h' => mem_compl.1 h' hb'C)
     exact compl_injective this
 

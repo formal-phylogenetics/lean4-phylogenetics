@@ -161,12 +161,6 @@ theorem renameTaxa_isPhylogenetic {X' : Type*} {M : RootedNetwork V E X} (hM : M
 
 /-! ### Suppressing the root -/
 
-/-- No arc of a phylogenetic network enters its root. -/
-theorem IsPhylogenetic.target_ne_root {M : RootedNetwork V E X} (hM : M.IsPhylogenetic) (e : E) :
-    M.graph.target e ≠ M.root :=
-  have := hM.finite_arcs
-  (M.graph.indegree_eq_zero_iff _).mp hM.root_indegree e
-
 /-- Suppressing the root of a rooted network, undirecting its tree edges and retaining the directions of
 its hybrid edges. The root's edge `e₀` and its other edge become one edge, from the child of `e₀` to the
 child of the other edge. If `e₀` is a tree edge and the other edge is hybrid, the merged edge is hybrid,

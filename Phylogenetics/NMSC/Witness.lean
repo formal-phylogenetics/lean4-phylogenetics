@@ -349,7 +349,7 @@ theorem exists_top_vertex_sdiff (hN : N.IsPhylogenetic) {W₁ W₂ : Finset V} (
     have hs1 : N.graph.source e ∉ W₁ := fun h => hv1 (ht ▸ hW₁ e h)
     exact hmin _ (mem_sdiff.2 ⟨hs, hs1⟩) (Relation.TransGen.single ⟨e, rfl, ht⟩)
   · refine mem_erase.2 ⟨fun ht => ?_, hW₂ e (he ▸ hv2)⟩
-    exact source_ne_target hN e (he.trans ht.symm)
+    exact hN.source_ne_target e (he.trans ht.symm)
 
 /-- **The law of the forests below `W₁`** is the same in the process on a larger set `W₂` closed
 under children, up to the number of values of the arcs. -/
@@ -577,7 +577,7 @@ omit [Fintype V] [Fintype E] [Fintype X] [DecidableEq X] in
 theorem target_mem_belowSet_erase [Fintype V] (hN : N.IsPhylogenetic) {e f : E}
     (hs : N.graph.source f = N.graph.target e) :
     N.graph.target f ∈ (belowSet N e).erase (N.graph.target e) :=
-  mem_erase.2 ⟨fun ht => source_ne_target hN f (hs.trans ht.symm),
+  mem_erase.2 ⟨fun ht => hN.source_ne_target f (hs.trans ht.symm),
     downClosed_belowSet e f (hs ▸ target_mem_belowSet e)⟩
 
 /-- Off the deleted arcs, the lineages arriving at the target of an arc `e` are those of the taxa
@@ -694,7 +694,7 @@ theorem one_sub_exp_le_nmscCF (hN : N.IsPhylogenetic) (hθ : N.IsWeakMetric θ) 
   have hP2 := s.card_of_mem hP
   obtain ⟨p, hp⟩ : P.Nonempty := card_pos.1 (by omega)
   obtain ⟨he, -⟩ := (hdom' p hp).isBelowOff hN hDel
-  have hv : N.graph.target e ≠ N.root := target_ne_root hN e
+  have hv : N.graph.target e ≠ N.root := hN.target_ne_root e
   have h0 : ∀ f, N.graph.target f = N.graph.target e → f ≠ e → θ.inheritance f = 0 :=
     fun f ht hne => hD0 f (mem_of_dominatesOff hN hDel (hdom' p hp) ht hne)
   have h1 : θ.inheritance e = 1 := by
@@ -728,7 +728,7 @@ theorem one_sub_exp_le_nmscCF (hN : N.IsPhylogenetic) (hθ : N.IsWeakMetric θ) 
     (notMem_erase _ _) φ fun t t' h => by
       simp only [φ, h e (target_mem_belowSet e)]
   have hall : (univ.filter fun f => N.graph.target f ∈ univ.erase N.root) = univ :=
-    filter_true_of_mem fun f _ => mem_erase.2 ⟨target_ne_root hN f, mem_univ _⟩
+    filter_true_of_mem fun f _ => mem_erase.2 ⟨hN.target_ne_root f, mem_univ _⟩
   rw [hall, card_univ] at hmar
   rw [← hmar, mul_comm] at hge
   have hfin := le_of_mul_le_mul_left hge (by positivity)
@@ -975,7 +975,7 @@ theorem injWeight_withPair (hN : N.IsPhylogenetic) {inj : V → Finset (Finset X
       γ * injWeight N (θ.withPair k₁ k₂ 1) ρ inj bot top +
         (1 - γ) * injWeight N (θ.withPair k₁ k₂ 0) ρ inj bot top := by
   set h := N.graph.target k₁ with hh
-  have hmem : h ∈ univ.erase N.root := mem_erase.2 ⟨target_ne_root hN k₁, mem_univ _⟩
+  have hmem : h ∈ univ.erase N.root := mem_erase.2 ⟨hN.target_ne_root k₁, mem_univ _⟩
   have hrest : ∀ γ' : ℝ, ∏ u ∈ (univ.erase N.root).erase h,
       vertexWeight N (θ.withPair k₁ k₂ γ') ρ inj u bot top =
         ∏ u ∈ (univ.erase N.root).erase h, vertexWeight N θ ρ inj u bot top := fun γ' =>

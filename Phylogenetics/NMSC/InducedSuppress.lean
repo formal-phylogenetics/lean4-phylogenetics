@@ -254,7 +254,7 @@ theorem notMem_chainArcs_next (hN : N.IsPhylogenetic) {e g : E}
     (hg : N.graph.source g = N.graph.target e) : e ∉ chainArcs N g := by
   rw [mem_chainArcs]
   rintro (rfl | ⟨-, hr⟩)
-  · exact source_ne_target hN e hg
+  · exact hN.source_ne_target e hg
   · exact hN.acyclic _ (Relation.TransGen.trans_right hr.reaches
       (Relation.TransGen.head' ⟨e, rfl, rfl⟩ (Relation.ReflTransGen.single ⟨g, hg, rfl⟩)))
 

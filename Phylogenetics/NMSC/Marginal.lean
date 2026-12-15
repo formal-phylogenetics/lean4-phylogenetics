@@ -388,7 +388,7 @@ theorem sum_injDist_trace_weak (hN : N.IsPhylogenetic) (hθ : N.IsNormalized θ)
   set ri : V → Finset (Finset X) := fun w => traceForest Z (inj w) with hri
   have hD := downClosed_erase_root (N := N) hN
   have hall : ∀ f, N.graph.target f ∈ univ.erase N.root := fun f =>
-    mem_erase.2 ⟨target_ne_root hN f, mem_univ _⟩
+    mem_erase.2 ⟨hN.target_ne_root f, mem_univ _⟩
   have h := sum_sum_trace_weak (θ := θ) (ρ := ρ) hN hθ hρ hinj Z hD (notMem_erase _ _)
     (fun top => kingmanAbsorption (arriving N ri top N.root) H)
     (fun t t' h => by

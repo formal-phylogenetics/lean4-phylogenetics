@@ -76,7 +76,7 @@ theorem mem_arcsStrictBelow {l : V} {e : E} :
     e ∈ arcsStrictBelow N l ↔ N.graph.target e ∈ strictBelow N l := by
   simp [arcsStrictBelow]
 
-omit [Fintype X] [DecidableEq X] in
+omit [Fintype E] [Fintype X] [DecidableEq X] in
 theorem strictBelow_subset_erase (hN : N.IsPhylogenetic) (l : V) :
     strictBelow N l ⊆ univ.erase N.root := fun _ hv =>
   mem_erase.2 ⟨fun h => root_notMem_strictBelow hN l (h ▸ hv), mem_univ _⟩

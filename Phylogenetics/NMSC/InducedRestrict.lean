@@ -272,13 +272,13 @@ omit [Fintype E] [Fintype X] [DecidableEq X] in
 theorem downClosed_strictBelow (hN : N.IsPhylogenetic) (l : V) : DownClosed N (strictBelow N l) :=
   fun _ he => target_mem_strictBelow hN (mem_strictBelow.1 he).1
 
-omit [Fintype X] [DecidableEq X] in
+omit [Fintype E] [Fintype X] [DecidableEq X] in
 theorem root_notMem_strictBelow (hN : N.IsPhylogenetic) (l : V) : N.root ∉ strictBelow N l := by
   intro h
   obtain ⟨hr, hne⟩ := mem_strictBelow.1 h
   rcases Relation.ReflTransGen.cases_tail hr with h' | ⟨_, -, f, -, hf⟩
   · exact hne h'
-  · exact target_ne_root hN f hf
+  · exact hN.target_ne_root f hf
 
 end Strict
 
@@ -772,7 +772,7 @@ theorem belowMetric_isMetric (hN : N.IsPhylogenetic) (hst : N.IsStableAncestor (
     (N.belowNetwork l (Q : Set X) hl hleaf).IsMetric (belowMetric l (Q : Set X) θ) := by
   have htgt : ∀ e : N.belowArcs l (Q : Set X),
       ((N.belowNetwork l (Q : Set X) hl hleaf).graph.target e).1 ≠ l := fun e h =>
-    target_ne_root hNL e (Subtype.ext h)
+    hNL.target_ne_root e (Subtype.ext h)
   have hdeg : ∀ e : N.belowArcs l (Q : Set X),
       (N.belowNetwork l (Q : Set X) hl hleaf).graph.indegree
         ((N.belowNetwork l (Q : Set X) hl hleaf).graph.target e) =

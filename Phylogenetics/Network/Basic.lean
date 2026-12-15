@@ -2,6 +2,7 @@ module
 
 public import Phylogenetics.Network.Defs
 public import Phylogenetics.Graph.Blobs
+public import Phylogenetics.Graph.Degree
 public import Mathlib.Basic.Real.Basic
 
 /-!
@@ -14,6 +15,8 @@ tree vertices of outdegree one, multifurcations and hybrid vertices of higher de
 ## Main results
 
 * `IsStableAncestor`, `IsLeastStableAncestor`, `IsLSANetwork`: stable ancestors of a set of taxa.
+* `IsPhylogenetic.target_ne_root`, `IsPhylogenetic.source_ne_target`: no arc enters the root, and no
+  arc is a loop.
 * `hasCutSplit_compl`: a cut-edge split has two sides.
 * `graph_connected`: a phylogenetic network is connected.
 * `bridgeQuotientData`, `hasCutSplit_iff_bridgeQuotient`: contracting the components left by deleting the
@@ -54,6 +57,19 @@ theorem leaf_ne_root (hN : N.IsPhylogenetic) (x : X) : N.leaf x ≠ N.root := by
   have hi := hN.leaf_indegree x
   rw [h, hN.root_indegree] at hi
   exact Nat.zero_ne_one hi
+
+variable {N} in
+/-- No arc of a phylogenetic network enters its root. -/
+theorem IsPhylogenetic.target_ne_root (hN : N.IsPhylogenetic) (e : E) :
+    N.graph.target e ≠ N.root :=
+  have := hN.finite_arcs
+  (N.graph.indegree_eq_zero_iff _).mp hN.root_indegree e
+
+variable {N} in
+/-- No arc of a phylogenetic network is a loop. -/
+theorem IsPhylogenetic.source_ne_target (hN : N.IsPhylogenetic) (e : E) :
+    N.graph.source e ≠ N.graph.target e := fun h =>
+  hN.acyclic _ (Relation.TransGen.single ⟨e, h, rfl⟩)
 
 theorem hasCutSplit_compl (A : Set X) : N.HasCutSplit Aᶜ ↔ N.HasCutSplit A := by
   have flip : ∀ B, N.HasCutSplit B → N.HasCutSplit Bᶜ := by

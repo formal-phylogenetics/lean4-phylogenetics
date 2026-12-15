@@ -215,18 +215,11 @@ theorem indegree_eq_card (v : V) : N.graph.indegree v = #(arcsInto N v) := by
   ext e
   simp
 
-omit [Fintype V] [DecidableEq X] [Fintype X] in
-theorem target_ne_root (hN : N.IsPhylogenetic) (e : E) : N.graph.target e ≠ N.root := by
-  intro h
-  have h0 := hN.root_indegree
-  rw [indegree_eq_card, card_eq_zero] at h0
-  have : e ∈ arcsInto N N.root := mem_arcsInto.2 h
-  simp [h0] at this
+@[deprecated (since := "2026-12-14")]
+alias target_ne_root := RootedNetwork.IsPhylogenetic.target_ne_root
 
-omit [Fintype V] [Fintype E] [DecidableEq X] [Fintype X] in
-theorem source_ne_target (hN : N.IsPhylogenetic) (e : E) : N.graph.source e ≠ N.graph.target e := by
-  intro h
-  exact hN.acyclic _ (Relation.TransGen.single ⟨e, h, rfl⟩)
+@[deprecated (since := "2026-12-14")]
+alias source_ne_target := RootedNetwork.IsPhylogenetic.source_ne_target
 
 omit [Fintype V] [DecidableEq X] [Fintype X] in
 theorem exists_arc_into (hN : N.IsPhylogenetic) {v : V} (hv : v ≠ N.root) :
@@ -333,7 +326,7 @@ theorem exists_top_vertex (hN : N.IsPhylogenetic) {D : Finset V} (hD : DownClose
     refine mem_erase.2 ⟨fun ht => ?_, hD e hs⟩
     exact hmin _ hs (Relation.TransGen.single ⟨e, rfl, ht⟩)
   · refine mem_erase.2 ⟨fun ht => ?_, hD e (he ▸ hv')⟩
-    exact source_ne_target hN e (he.trans ht.symm)
+    exact hN.source_ne_target e (he.trans ht.symm)
 
 end Network
 
@@ -387,7 +380,7 @@ theorem historyWeight_eq_injWeight (hN : N.IsPhylogenetic) (bot top : E → Fins
   rw [prod_mul_distrib]
   congr 1
   exact (prod_fiberwise_of_maps_to (g := N.graph.target)
-    (fun e _ => mem_erase.2 ⟨target_ne_root hN e, mem_univ _⟩) _).symm
+    (fun e _ => mem_erase.2 ⟨hN.target_ne_root e, mem_univ _⟩) _).symm
 
 /-- The gene tree distribution is the process with the singleton lineages of all taxa. -/
 theorem geneTreeDist_eq_injDist (hN : N.IsPhylogenetic) (G : Finset (Finset X)) :
@@ -689,7 +682,7 @@ theorem Frontier.insert (hN : N.IsPhylogenetic) {inj : V → Finset (Finset X)} 
   have hleave : ∀ e, N.graph.target e = v → N.graph.source e ∉ Insert.insert v D :=
       fun e he hs => by
     rcases mem_insert.1 hs with h | h
-    · exact source_ne_target hN e (h.trans he.symm)
+    · exact hN.source_ne_target e (h.trans he.symm)
     · exact hv (he ▸ hD e h)
   -- a lineage arriving at `v` was at the top of a child arc of `v`, or was injected at `v`
   have harr : ∀ f x, N.graph.target f ∈ D → N.graph.source f ∉ D → N.graph.source f ≠ v →
@@ -778,10 +771,10 @@ theorem frontier_of_prod_ne_zero (hN : N.IsPhylogenetic) {inj : V → Finset (Fi
       have := hF.insert hN hinj hD' (notMem_erase v D) hch (left_ne_zero_of_mul h)
       rwa [insert_erase hv] at this
 
-omit [Fintype V] [DecidableEq X] [Fintype X] in
+omit [Fintype V] [Fintype E] [DecidableEq X] [Fintype X] in
 theorem downClosed_erase_root (hN : N.IsPhylogenetic) [Fintype V] :
     DownClosed N (univ.erase N.root) := fun e _ =>
-  mem_erase.2 ⟨target_ne_root hN e, mem_univ _⟩
+  mem_erase.2 ⟨hN.target_ne_root e, mem_univ _⟩
 
 /-- The forest arriving at the root of a history of nonzero weight is a binary forest on all the
 lineages. -/
@@ -793,10 +786,10 @@ theorem good_arriving_root (hN : N.IsPhylogenetic) {inj : V → Finset (Finset X
   have hD := downClosed_erase_root (N := N) hN
   have hF := frontier_of_prod_ne_zero hN hinj hD h
   refine ⟨hF.good_arriving hinj (notMem_erase _ _) fun e _ =>
-    mem_erase.2 ⟨target_ne_root hN e, mem_univ _⟩, fun x => ⟨fun hx => ?_, ?_⟩⟩
+    mem_erase.2 ⟨hN.target_ne_root e, mem_univ _⟩, fun x => ⟨fun hx => ?_, ?_⟩⟩
   · rcases (mem_lineages_arriving inj top _ x).1 hx with h' | ⟨e, -, hxe⟩
     · exact ⟨_, h'⟩
-    · obtain ⟨u, -, hxu⟩ := hF.below e (mem_erase.2 ⟨target_ne_root hN e, mem_univ _⟩) x hxe
+    · obtain ⟨u, -, hxu⟩ := hF.below e (mem_erase.2 ⟨hN.target_ne_root e, mem_univ _⟩) x hxe
       exact ⟨u, hxu⟩
   · rintro ⟨u, hxu⟩
     by_cases hu : u = N.root
@@ -836,7 +829,7 @@ theorem mem_arriving_root (hN : N.IsPhylogenetic) {inj : V → Finset (Finset X)
         prod_ne_zero_iff.1 (right_ne_zero_of_mul hw) f (mem_arcsInto.2 hft)
       have hCt : C ∈ top f :=
         (kingmanTransition_support_good (hF.good_bot f
-          (mem_erase.2 ⟨target_ne_root hN f, mem_univ _⟩)) hK).2.1 hCb
+          (mem_erase.2 ⟨hN.target_ne_root f, mem_univ _⟩)) hK).2.1 hCb
       have hCs : C ∈ arriving N inj top (N.graph.source f) := by
         unfold arriving
         exact mem_union_right _ (mem_biUnion.2 ⟨f, mem_filter.2 ⟨mem_univ _, rfl⟩, hCt⟩)
@@ -1029,7 +1022,7 @@ theorem sum_sum_injWeight_weak (hN : N.IsPhylogenetic) (hθ : N.IsNormalized θ)
   have hD := downClosed_erase_root (N := N) hN
   have h := sum_sum_prod_vertexWeight_weak (θ := θ) (ρ := ρ) hN hθ hρ hinj hD (notMem_erase _ _)
   have hall : (univ.filter fun e => N.graph.target e ∈ univ.erase N.root) = univ :=
-    filter_true_of_mem fun e _ => mem_erase.2 ⟨target_ne_root hN e, mem_univ _⟩
+    filter_true_of_mem fun e _ => mem_erase.2 ⟨hN.target_ne_root e, mem_univ _⟩
   rw [hall, card_univ] at h
   have hB : (0 : ℝ) < Fintype.card (Finset (Finset X)) := by exact_mod_cast Fintype.card_pos
   exact mul_left_cancel₀ (pow_ne_zero 2 (pow_ne_zero _ hB.ne')) (h.trans (mul_one _).symm)
@@ -1177,7 +1170,7 @@ theorem arrivingForest_chain (hN : N.IsPhylogenetic) {p : V → E}
       split_ifs at hA with hpe
       · obtain ⟨x, hx, rfl⟩ := mem_image.1 hA
         refine ⟨x, ?_, rfl⟩
-        refine Relation.ReflTransGen.tail (mem_filter.1 hx).2 ⟨target_ne_root hN e, ?_⟩
+        refine Relation.ReflTransGen.tail (mem_filter.1 hx).2 ⟨hN.target_ne_root e, ?_⟩
         rw [hpe, he]
       · exact absurd hA (notMem_empty _)
   · rintro ⟨x, hx, rfl⟩

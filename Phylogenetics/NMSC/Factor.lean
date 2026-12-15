@@ -88,14 +88,14 @@ theorem source_notMem_belowSet (hN : N.IsPhylogenetic) (e : E) :
     N.graph.source e ∉ belowSet N e := fun h =>
   not_reaches_target_source hN.acyclic e (mem_belowSet.1 h)
 
-omit [Fintype X] [DecidableEq X] in
+omit [Fintype E] [Fintype X] [DecidableEq X] in
 theorem root_notMem_belowSet (hN : N.IsPhylogenetic) (e : E) : N.root ∉ belowSet N e := by
   intro h
   rcases Relation.ReflTransGen.cases_tail (mem_belowSet.1 h) with h' | ⟨_, -, f, -, hf⟩
-  · exact target_ne_root hN e h'.symm
-  · exact target_ne_root hN f hf
+  · exact hN.target_ne_root e h'.symm
+  · exact hN.target_ne_root f hf
 
-omit [Fintype X] [DecidableEq X] in
+omit [Fintype E] [Fintype X] [DecidableEq X] in
 theorem belowSet_subset_erase (hN : N.IsPhylogenetic) (e : E) :
     belowSet N e ⊆ univ.erase N.root := fun _ hv =>
   mem_erase.2 ⟨fun h => root_notMem_belowSet hN e (h ▸ hv), mem_univ _⟩

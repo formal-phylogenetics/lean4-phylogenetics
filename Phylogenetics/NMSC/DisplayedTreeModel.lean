@@ -85,7 +85,7 @@ theorem notMem_deletedArcs_choice (c : N.ParentChoice) (v : {v : V // v ≠ N.ro
 /-- Off a parent choice, an arc is the chosen parent of its target. -/
 theorem eq_choice_of_notMem_deletedArcs (hN : N.IsPhylogenetic) {c : N.ParentChoice} {f : E}
     (hf : f ∉ N.deletedArcs c) :
-    (c ⟨N.graph.target f, target_ne_root_of_isPhylogenetic hN f⟩).val = f := by
+    (c ⟨N.graph.target f, hN.target_ne_root f⟩).val = f := by
   by_contra hne
   exact hf fun _ => hne
 
@@ -101,8 +101,8 @@ theorem mem_deletedArcs_of_ne {c : N.ParentChoice} {f : E} {v : {v : V // v ≠ 
 theorem eq_of_notMem_deletedArcs (hN : N.IsPhylogenetic) {c : N.ParentChoice} {f g : E}
     (hf : f ∉ N.deletedArcs c) (hg : g ∉ N.deletedArcs c) (h : N.graph.target f = N.graph.target g) :
     f = g := by
-  have hsub : (⟨N.graph.target f, target_ne_root_of_isPhylogenetic hN f⟩ : {v : V // v ≠ N.root}) =
-      ⟨N.graph.target g, target_ne_root_of_isPhylogenetic hN g⟩ := Subtype.ext h
+  have hsub : (⟨N.graph.target f, hN.target_ne_root f⟩ : {v : V // v ≠ N.root}) =
+      ⟨N.graph.target g, hN.target_ne_root g⟩ := Subtype.ext h
   rw [← eq_choice_of_notMem_deletedArcs hN hf, ← eq_choice_of_notMem_deletedArcs hN hg, hsub]
 
 /-- The arcs left out by a parent choice form a deletion. -/
@@ -110,7 +110,7 @@ theorem isDeletion_deletedArcs (hN : N.IsPhylogenetic) (c : N.ParentChoice) :
     N.IsDeletion (N.deletedArcs c) where
   hybrid f hf := by
     have : Finite E := hN.finite_arcs
-    have hv := target_ne_root_of_isPhylogenetic hN f
+    have hv := hN.target_ne_root f
     have hne : (c ⟨_, hv⟩).val ≠ f := hf hv
     exact Set.one_lt_ncard_iff (Set.toFinite _) |>.mpr ⟨f, (c ⟨_, hv⟩).val, rfl, (c ⟨_, hv⟩).property,
       hne.symm⟩
@@ -666,7 +666,7 @@ theorem isPhylogenetic_choiceNetwork : (N.choiceNetwork hN c x₀).IsPhylogeneti
     exact hN.acyclic v.val (hl v v hv)
   · exact reaches_choiceNetwork hN c x₀ _ v.property (hdel.root_reachesOff hN _)
   · refine ((N.choiceNetwork hN c x₀).graph.indegree_eq_zero_iff _).2 fun f hf => ?_
-    exact target_ne_root_of_isPhylogenetic hN f.val (congrArg Subtype.val hf)
+    exact hN.target_ne_root f.val (congrArg Subtype.val hf)
   · exact ((N.choiceNetwork hN c x₀).graph.one_le_indegree_iff _).2
       (exists_target_choiceNetwork hN c x₀ fun h => hv (Subtype.ext h))
   · obtain ⟨f, hf⟩ := exists_target_choiceNetwork hN c x₀ (v := ⟨N.leaf x, isKeptVertex_leaf c x⟩)
@@ -776,7 +776,7 @@ theorem allocationFactor_extForest (hρ : 0 ≤ ρ) (θ : MetricData E)
   have hkc : (c ⟨v.val, hvr⟩).val = k.val := by
     have hkv : N.graph.target k.val = v.val := congrArg Subtype.val hk
     have h1 := eq_choice_of_notMem_deletedArcs hN k.property.1
-    have hsub : (⟨N.graph.target k.val, target_ne_root_of_isPhylogenetic hN k.val⟩ :
+    have hsub : (⟨N.graph.target k.val, hN.target_ne_root k.val⟩ :
         {v : V // v ≠ N.root}) = ⟨v.val, hvr⟩ := Subtype.ext hkv
     rwa [hsub] at h1
   rw [allocationFactor_choiceMetric hρ θ c ⟨v.val, hvr⟩,
@@ -854,7 +854,7 @@ theorem eq_empty_of_historyWeight_ne_zero {θ : MetricData E}
   have hinj := validInj_taxaInj (N := N) (univ : Finset X)
   have hW := downClosed_erase_root (N := N) hN
   have hf' : N.graph.target f ∈ univ.erase N.root :=
-    mem_erase.2 ⟨target_ne_root hN f, mem_univ _⟩
+    mem_erase.2 ⟨hN.target_ne_root f, mem_univ _⟩
   have hFr := frontier_of_prod_ne_zero hN hinj hW h
   have hl : ∀ x, x ∉ lineages (top f) := fun x hx => by
     obtain ⟨hfD, u, hu, hxu⟩ := notMem_and_reachesOff_of_mem_lineages_top hN hinj
@@ -932,13 +932,13 @@ theorem not_avoidingReach_of_tree (hN : N.IsPhylogenetic)
   | refl =>
     intro hav
     rcases Relation.ReflTransGen.cases_tail hav with h | ⟨y, -, f, hfe, -, hft⟩
-    · exact target_ne_root_of_isPhylogenetic hN e h
+    · exact hN.target_ne_root e h
     · exact hfe (htree _ _ hft)
   | @tail a b _ hab ih =>
     obtain ⟨g, hgs, hgt⟩ := hab
     intro hav
     rcases Relation.ReflTransGen.cases_tail hav with h | ⟨y, hy, f, -, hfs, hft⟩
-    · exact target_ne_root_of_isPhylogenetic hN g (hgt.trans h)
+    · exact hN.target_ne_root g (hgt.trans h)
     · have hfg := htree _ _ (hft.trans hgt.symm)
       subst hfg
       exact ih (hgs ▸ hfs ▸ hy)
@@ -1550,7 +1550,7 @@ theorem hasTrivialFourBlob_of_tree [Fintype X] [Fintype V] (hN : N.IsPhylogeneti
       simp only [hB] at hcon ⊢
       omega
     have := hmin _ h3 (.single ⟨f, hf, rfl⟩)
-    exact NMSC.source_ne_target hN f (hf.trans this.symm)
+    exact hN.source_ne_target f (hf.trans this.symm)
   refine ⟨v, fun x hx => ?_⟩
   by_cases hxv : N.graph.Reaches v (N.leaf x)
   · rcases Relation.ReflTransGen.cases_head hxv with h | ⟨w, ⟨f, hfs, hft⟩, hw⟩
