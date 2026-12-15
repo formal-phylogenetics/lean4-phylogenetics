@@ -13,8 +13,8 @@ root, unless the entry gives `paper`):
 
   - lakefile.toml, lean-toolchain and lake-manifest.json: the libraries <Root> and, last, Palomar;
     it requires Mathlib, the root library Phylogenetics, the library of its hub and of every hub
-    above it, the libraries of the hubs it `uses`, and the repositories of the formalized papers it
-    builds on, each by commit;
+    above it, the hubs and libraries it `uses` with what they need (docs/CONVENTIONS.md, Section 1),
+    and the repositories of the formalized papers it builds on, each by commit;
   - <Root>/Basic/ and <Root>/External/, each with a README, and <Root>/Defs.lean,
     palomar/<Paper>/Challenge.lean and palomar/<Paper>/Solution.lean as placeholder modules;
   - .gitignore, LICENSE, a stub README.md, and CI that builds;
@@ -87,14 +87,31 @@ def requirements(c: col.Collection, p: col.Paper) -> tuple[list[dict], list[str]
     reqs = [dict(name='Phylogenetics', url=c.repo('lean4-phylogenetics')['url'], rev=pins['Phylogenetics'],
                  local=None, comment='The root of the collection: the shared library of phylogenetics.')]
     above = [h['name'] for h in c.hubs_above(p.hub)]
-    for name in above + [h for h in p.uses if h not in above]:
+    # A library that the paper uses is under one of the hubs above it (docs/CONVENTIONS.md, Section 1).
+    for u in p.uses:
+        lib = c.repo(u) or {}
+        if lib.get('role') == 'library' and not set(col.parents_of(lib)) & set(above):
+            raise SystemExit(f'{p.id} uses the library {u}, which is under {", ".join(col.parents_of(lib))}, '
+                             f'none of them above its hub {p.hub}: add {p.hub} to the library\'s `parents`, or '
+                             'move what it uses up (docs/CONVENTIONS.md, Section 4)')
+    # Each hub or library it uses, after what that one needs and the paper does not require yet.
+    names = list(above)
+    for u in p.uses:
+        for x in [n['name'] for n in c.needs(u) if n.get('role') != 'root'] + [u]:
+            if x not in names:
+                names.append(x)
+    for name in names:
         hub = c.repo(name)
+        title = hub.get('title', '')
+        several = hub.get('role') == 'library' and len(col.parents_of(hub)) > 1
         what = ('The hub of this paper' if name == p.hub else
                 f'The hub {name}, above the hub of this paper' if name in above else
+                f'The library {name} of the family {title}, which this paper uses' if several else
                 f'The library {name}, which this paper uses' if hub.get('role') == 'library' else
-                f'The hub {name}, whose library this paper uses')
+                f'The hub {name}, whose library this paper uses' if name in p.uses else
+                f'The hub {name}, whose library a library this paper uses requires')
         reqs.append(dict(name=hub['package'], url=hub['url'], rev=pins[hub['package']], local=c.path(name),
-                         comment=f'{what}: {hub.get("title", "")}.'))
+                         comment=f'{what}.' if several else f'{what}: {title}.'))
     notes = []
     for dep in p.builds_on:
         q = c.paper(dep)
@@ -327,6 +344,10 @@ def main() -> None:
         print(f'  requires      {r["name"]} at {r["rev"][:7]} ({r["url"]})')
     for d in cannot:
         print(f'  builds on     {d} ({c.paper(d).status}): not required; see notes/config.md')
+    for lib in c.family_libraries(p.hub, p.family):
+        if lib['name'] not in p.uses:
+            print(f'  family library {lib["name"]} ({lib["package"]}), not in `uses`: add it if this paper is '
+                  'of its family')
     print(f'  repository    {repo}')
     print(f'  private files {notes}')
     print(f'  dependencies  {"lake update + lake exe cache get" if args.no_seed else f"hard-linked from {seed}"}')

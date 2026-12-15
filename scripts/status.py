@@ -3,18 +3,19 @@
 
     python3 scripts/status.py check            # the registry and the catalogs, and every repository
                                                # in the workspace: versions against the train, the
-                                               # libraries of the hubs above it that it requires,
-                                               # module names that two repositories share, sources
-                                               # formalized twice
+                                               # libraries that docs/CONVENTIONS.md, Section 1, asks
+                                               # of it, none below it, module names that two
+                                               # repositories share, sources formalized twice
     python3 scripts/status.py readme --write   # regenerate the tables of this README and of every
                                                # hub's README found in the workspace
     python3 scripts/status.py readme --check   # fail if one is out of date (--repo NAME: only that one)
     python3 scripts/status.py next             # the papers to start next, hub by hub
 
 `check` exits with status 1 on errors: a bad registry or catalog, or a repository of a catalog, the
-root or a hub that breaks the conventions (a module outside its root and its Palomar submissions, a
-submission named as another repository's root or another paper, a module another repository has, off
-the train, a library of a hub above it that it does not require).
+root, a hub or a library that breaks the conventions (a module outside its root and its Palomar
+submissions, a submission named as another repository's root or another paper, a module another
+repository has, off the train, a library that docs/CONVENTIONS.md, Section 1, asks of it and that it
+does not require, a repository below it that it requires).
 Problems of the older repositories are warnings. `check` and `next` read the private overlay;
 `readme` never does, since the READMEs are public.
 """
@@ -225,16 +226,27 @@ def check(c: col.Collection) -> int:
             have = info['pins'].get(pkg)
             if have and have != rev:
                 complain(f'{name}: requires {pkg} at {have[:7]} (train: {rev[:7]})')
-        # The libraries of the root and of the hubs above it (docs/CONVENTIONS.md, Section 1).
-        if listed and listed.get('role') == 'root':
-            need = []
+        # The libraries of the root and of the hubs above it, and those a paper uses with what they
+        # need; a library under several hubs needs the root's only (docs/CONVENTIONS.md, Section 1).
+        role = (listed or {}).get('role')
+        hub = ''
+        if role in ('root', 'hub', 'library'):
+            need = [x['package'] for x in c.needs(name)]
+            used = []
         else:
-            hub = (listed or {}).get('parent', '') if listed or not entries else entries[0].hub
+            hub = col.parents_of(listed)[0] if listed and col.parents_of(listed) else (
+                entries[0].hub if entries else '')
             need = ['Phylogenetics'] + [h['package'] for h in c.hubs_above(hub)]
+            used = [x['package'] for x in c.needs(name) if x['package'] not in need]
         missing = [pkg for pkg in need if pkg not in info['requires']]
         if missing:
             complain(f'{name}: does not require {", ".join(missing)}, the libraries of the root and of '
                      'the hubs above it (docs/CONVENTIONS.md, Section 1)')
+        missing = [pkg for pkg in used if pkg not in info['requires']]
+        if missing:
+            complain(f'{name}: does not require {", ".join(missing)}, which its catalog entry uses, or '
+                     'which a library it uses needs (`uses`; docs/CONVENTIONS.md, Section 1)')
+        info['role'], info['hub'] = role, hub
         if listed and listed.get('lean') and not info['toolchain'].endswith(':' + listed['lean']):
             warnings.append(f'{name}: the registry says Lean {listed["lean"]}, the repository has {info["toolchain"]}')
         info['complain'] = complain
@@ -264,7 +276,43 @@ def check(c: col.Collection) -> int:
                     warnings.append(f'{name}: palomar/ has no submission {p.paper}, the name of {p.id} '
                                     + ('(its `paper`)' if p.paper_given else '(its root)'))
 
-    # Each library of the tree against the train's pin: commits that change no Lean file are fine.
+    # The graph of the registry: what a node may require, and what a paper uses (docs/CONVENTIONS.md,
+    # Section 1).
+    owner = {p.root: p.repo for p in c.papers} | {r['package']: r['name'] for r in c.repos if r.get('package')}
+    for name, info in scanned.items():
+        required = sorted({owner[pkg] for pkg in info['requires'] if pkg in owner} - {name})
+        if info['role'] in ('root', 'hub', 'library'):
+            below = c.below(name)
+            wrong = [x for x in required if x in below]
+            if wrong:
+                errors.append(f'{name}: requires {", ".join(wrong)}, below it: no library requires a '
+                              'repository below it (docs/CONVENTIONS.md, Section 1)')
+            continue
+        entries = targets.get(name, [])
+        if not entries and info['role'] not in ('paper', 'background'):
+            continue
+        above = {x['name'] for x in c.nodes_above(name)}
+        uses = {u for p in entries for u in p.uses}
+        stray = [x for x in required if (c.repo(x) or {}).get('role') in ('root', 'hub', 'library')
+                 and x not in above and x not in uses]
+        if stray:
+            warnings.append(f'{name}: requires {", ".join(stray)}, which is not above it and which its '
+                            'catalog entry does not name in `uses`')
+        hubs = {h['name'] for h in c.hubs_above(info['hub'])}
+        for u in sorted(uses):
+            lib = c.repo(u)
+            if lib and lib.get('role') == 'library' and not set(col.parents_of(lib)) & hubs:
+                warnings.append(f'{name}: uses the library {u}, which is under none of the hubs above it: '
+                                'add its hub to the library\'s `parents`, or move what it uses up')
+    for lib in c.libraries:
+        if not any(lib['name'] in p.uses for p in c.papers):
+            warnings.append(f'{lib["name"]}: a library that no paper uses (`uses`)')
+    if any('parents' in r for r in c.repos):
+        for r in c.repos:
+            if 'parent' in r:
+                warnings.append(f'{r["name"]}: gives `parent`: write `parents`, as the other entries do')
+
+    # Each library of the collection against the train's pin: commits that change no Lean file are fine.
     for r in c.library_repos():
         info = scanned.get(r['name'])
         rev = pins.get(r.get('package', ''))
@@ -400,19 +448,41 @@ def block_papers(c: col.Collection, hub: str) -> str:
     return '\n'.join(out).rstrip()
 
 
+def joined(items: list[str]) -> str:
+    """A, B and C."""
+    return ' and '.join([', '.join(items[:-1]), items[-1]] if len(items) > 1 else items)
+
+
 def block_tree(c: col.Collection) -> str:
     rows = ['| Node | Repository | Its library | Holds |', '| --- | --- | --- | --- |']
     for r in c.library_repos():
         if r['role'] == 'root':
             node = 'root'
         elif r['role'] == 'library':
-            node = f'library under {r.get("parent", "")}: {r.get("title", "")}'
+            node = f'library under {joined(col.parents_of(r))}: {r.get("title", "")}'
         elif c.depth(r) == 0:
             node = f'hub of {c.kind(r)}: {r.get("title", "")}'
         else:
-            node = f'sub-hub of {r.get("parent", "")}: {r.get("title", "")}'
+            node = f'sub-hub of {next(iter(col.parents_of(r)), "")}: {r.get("title", "")}'
         rows.append(f'| {cell(node)} | [{r["name"]}]({r["url"]}) | `{r["package"]}` | {cell(r.get("summary", ""))} |')
     return '\n'.join(rows)
+
+
+def block_graph(c: col.Collection) -> str:
+    """The graph of the nodes that hold a library, as a Mermaid flowchart: a line goes from each node
+    down to each node right under it. A hub is named without `lean4-phylo-`."""
+    nodes = c.library_repos()
+    ident = {r['name']: re.sub(r'\W', '_', r['name']) for r in nodes}
+    lines = ['```mermaid', 'flowchart TD']
+    for r in nodes:
+        name = r['name'].removeprefix('lean4-phylo-') if r['role'] == 'hub' else r['name']
+        lines.append(f'  {ident[r["name"]]}["{name}<br/>{r["package"]}"]')
+    for r in nodes:
+        for x in nodes:
+            if r['name'] in col.parents_of(x):
+                lines.append(f'  {ident[r["name"]]} --> {ident[x["name"]]}')
+    lines.append('```')
+    return '\n'.join(lines)
 
 
 def block_repositories(c: col.Collection) -> str:
@@ -425,7 +495,7 @@ def block_repositories(c: col.Collection) -> str:
         req = words.get(r.get('require', ''), r.get('require', '-'))
         if r.get('note'):
             req += f'. {r["note"]}'
-        rows.append(f'| [{r["name"]}]({r["url"]}) | {r["role"]} | {r.get("parent", "-")} | {r.get("lean", "-")} | '
+        rows.append(f'| [{r["name"]}]({r["url"]}) | {r["role"]} | {", ".join(col.parents_of(r)) or "-"} | {r.get("lean", "-")} | '
                     f'{cell(req)} | {cell(r.get("summary", ""))} |')
     return '\n'.join(rows)
 
@@ -450,7 +520,7 @@ def block_train(c: col.Collection) -> str:
     return '\n'.join(rows)
 
 
-ROOT_BLOCKS = {'collection:tree': block_tree, 'collection:train': block_train,
+ROOT_BLOCKS = {'collection:graph': block_graph, 'collection:tree': block_tree, 'collection:train': block_train,
                'collection:repositories': block_repositories, 'collection:foundations': block_foundations}
 HUB_BLOCKS = {'catalog:summary': block_summary, 'catalog:papers': block_papers}
 
@@ -507,6 +577,8 @@ def next_papers(c: col.Collection) -> int:
                 state = 'in progress' if p.status == 'in-progress' else (
                     'ready' if not waits else 'waits on ' + ', '.join(waits))
                 print(f'  {p.id:30} {state}{" (partly covered)" if p.status == "partial" else ""}')
+            for lib in c.family_libraries(h, fid):
+                print(f'  library {lib["name"]} ({lib["package"]}): for the papers of this family that use it')
             print()
     return 0
 

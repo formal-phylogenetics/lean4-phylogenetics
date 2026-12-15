@@ -1,17 +1,20 @@
 """The collection of Lean formalizations rooted at lean4-phylogenetics.
 
-The collection is a tree of repositories. Its root, lean4-phylogenetics, holds the library that
-everything shares, the registry of the repositories (collection/repos.toml), the shared foundations
-(collection/foundations.toml), the conventions and the tools. Each hub holds a library of what its
-papers share, and a catalog of its papers (catalog/papers.toml). A hub's parent is the root or another
-hub, of which it is a sub-hub. A library is a repository under a hub, with a library and no catalog:
-what some papers of that hub share and the rest do not, which they require through `uses`
-(lean4-phylo-tree-of-blobs, under lean4-phylo-network). The repositories are in one directory, the
-workspace: this one and the private repository at its top, the hubs and the libraries in hubs/, the
-repositories of papers in papers/<hub>/ (`repo_path`). The private files of each repository are kept at
-the same place in the private repository (docs/CONVENTIONS.md, Section 7).
+The collection is a graph of repositories with no cycle. Its root, lean4-phylogenetics, holds the
+library that everything shares, the registry of the repositories (collection/repos.toml), the shared
+foundations (collection/foundations.toml), the conventions and the tools. Each hub holds a library of
+what its papers share, and a catalog of its papers (catalog/papers.toml). The root and the hubs form
+a tree: a hub's one parent is the root or another hub, of which it is a sub-hub. A library is a
+repository with a library and no catalog, for what only the papers of one family of methods share;
+its parents are the hub of its family's papers, or each hub that has papers of its family
+(lean4-phylo-tree-of-blobs, under lean4-phylo-network), and those papers require it through `uses`.
+An entry gives its parents as `parents = [...]`, or its one parent as `parent = "..."` (`parents_of`).
+The repositories are in one directory, the workspace: this one and the private repository at its
+top, the hubs and the libraries in hubs/, the repositories of papers in papers/<hub>/ (`repo_path`).
+The private files of each repository are kept at the same place in the private repository
+(docs/CONVENTIONS.md, Section 7).
 
-Imported by scripts/status.py and scripts/new_paper.py. Python 3.11 or later.
+Imported by scripts/status.py, scripts/new_paper.py and scripts/move_train.py. Python 3.11 or later.
 """
 
 from __future__ import annotations
@@ -36,6 +39,28 @@ HUB_KINDS = ('inference', 'theory')   # of a hub under the root (docs/CONVENTION
 # Generic module roots that older repositories use and that no new repository may use: Lean module
 # names are global, and the repositories of the collection import one another.
 RESERVED_ROOTS = {'Basic', 'External', 'Challenge', 'Solution', 'MainResults', 'Main', 'Defs'}
+
+
+def parents_of(r: dict | None) -> list[str]:
+    """The nodes right above a registry entry: its `parents`, or its one `parent`, or none."""
+    if not r:
+        return []
+    if 'parents' in r:
+        return list(r['parents']) if isinstance(r['parents'], list) else [r['parents']]
+    return [r['parent']] if 'parent' in r else []
+
+
+def parse_families(r: dict) -> list[tuple[str, int]]:
+    """The families of the catalogs that a library serves, from its `families`, written as in
+    collection/foundations.toml ("lean4-phylo-species-tree: 1, 3-5"): (hub, family) pairs."""
+    out = []
+    for item in r.get('families', []):
+        hub, _, ids = str(item).partition(':')
+        for part in ids.split(','):
+            first, _, last = part.strip().partition('-')
+            if first.isdigit() and (not last or last.isdigit()):
+                out += [(hub.strip(), f) for f in range(int(first), int(last or first) + 1)]
+    return out
 
 
 @dataclass
@@ -102,7 +127,7 @@ class Collection:
 
     @property
     def libraries(self) -> list[dict]:
-        """The repositories of role `library`: a library under a hub, with no catalog."""
+        """The repositories of role `library`: a library with no catalog, under one hub or several."""
         return [r for r in self.repos if r.get('role') == 'library']
 
     def paper(self, pid: str) -> Paper:
@@ -114,12 +139,16 @@ class Collection:
     def repo(self, name: str) -> dict | None:
         return next((r for r in self.repos if r['name'] == name), None)
 
+    def children(self, name: str) -> list[dict]:
+        """The entries of the registry right under `name`: those whose parents include it."""
+        return [r for r in self.repos if name in parents_of(r)]
+
     def place(self, name: str) -> tuple[str, str]:
         """The role of the repository `name` and the hub it is under, from the registry or the catalogs."""
         r = self.repo(name)
         hub = next((p.hub for p in self.papers if p.repo == name), '')
         if r:
-            parent = self.repo(r.get('parent', ''))
+            parent = self.repo(next(iter(parents_of(r)), ''))
             return r.get('role', ''), hub or (parent['name'] if parent and parent.get('role') == 'hub' else '')
         return ('paper', hub) if hub else ('', '')
 
@@ -134,6 +163,10 @@ class Collection:
     def in_family(self, hub: str, fid: int) -> list[Paper]:
         return sorted((p for p in self.papers if p.hub == hub and p.family == fid), key=lambda p: p.order)
 
+    def family_libraries(self, hub: str, fid: int) -> list[dict]:
+        """The libraries whose `families` include the family `fid` of the catalog of `hub`."""
+        return [r for r in self.libraries if (hub, fid) in parse_families(r)]
+
     def lean_version(self) -> str:
         return self.train['lean'].split(':', 1)[1]
 
@@ -142,15 +175,21 @@ class Collection:
         return r is None or r.get('lean', self.lean_version()) == self.lean_version()
 
     def library_repos(self) -> list[dict]:
-        """The root, the hubs and the libraries: the nodes of the tree that hold a library, in the
-        order of the tree (each hub, and each library, after the hub above it)."""
+        """The root, the hubs and the libraries: the nodes of the collection that hold a library, in a
+        topological order: the root, the hubs in the order of their tree (each after the hub above
+        it), and each library once every hub it is under is placed."""
         out: list[dict] = []
 
         def visit(parent: str) -> None:
             for r in self.repos:
-                if r.get('role') in ('hub', 'library') and r.get('parent') == parent and r not in out:
+                if r in out:
+                    continue
+                ps = parents_of(r)
+                if r.get('role') == 'hub' and ps[:1] == [parent]:
                     out.append(r)
                     visit(r['name'])
+                elif r.get('role') == 'library' and parent in ps and all(self.repo(x) in out for x in ps):
+                    out.append(r)
 
         for r in self.repos:
             if r.get('role') == 'root':
@@ -165,8 +204,80 @@ class Collection:
         r = self.repo(name)
         while r is not None and r.get('role') == 'hub' and r not in chain:
             chain.append(r)
-            r = self.repo(r.get('parent', ''))
+            r = self.repo(next(iter(parents_of(r)), ''))
         return chain[::-1]
+
+    def _paper_hub_and_uses(self, name: str) -> tuple[str, list[str]]:
+        """The hub of the paper whose id or repository is `name`, and the hubs and libraries that its
+        entries use."""
+        entries = [p for p in self.papers if name in (p.id, p.repo)]
+        r = self.repo(name)
+        hub = next(iter(parents_of(r)), '') if r else (entries[0].hub if entries else '')
+        return hub, list(dict.fromkeys(u for p in entries for u in p.uses))
+
+    def nodes_above(self, name: str) -> list[dict]:
+        """The nodes above the root, hub, library or paper `name` (a paper by its id or its
+        repository), in the order of `library_repos`: for a hub, the hubs above it and the root; for
+        a library, the hubs above each of its parents, those included, and the root; for a paper, its
+        hub, the hubs above that one, the root, and each hub or library it uses with the nodes above
+        that one (docs/CONVENTIONS.md, Section 1)."""
+        r = self.repo(name)
+        if r is not None and r.get('role') == 'root':
+            return []
+        if r is not None and r.get('role') in ('hub', 'library'):
+            names = {h['name'] for x in parents_of(r) for h in self.hubs_above(x)}
+        else:
+            hub, uses = self._paper_hub_and_uses(name)
+            names = {h['name'] for h in self.hubs_above(hub)}
+            for u in uses:
+                if (self.repo(u) or {}).get('role') in ('hub', 'library'):
+                    names |= {u} | {x['name'] for x in self.nodes_above(u)}
+        return [x for x in self.library_repos() if x['name'] in names or x.get('role') == 'root']
+
+    def needs(self, name: str) -> list[dict]:
+        """The libraries that the repository `name` (a paper by its id or its repository) requires by
+        docs/CONVENTIONS.md, Section 1, in the order of `library_repos`: none for the root; for a hub,
+        or a library under one hub, the root's and those of the hubs above it; for a library under
+        several hubs, the root's, and of its hubs' libraries only those its code imports, which its
+        lakefile says; for a paper, the root's, those of its hub and of the hubs above that one, and
+        each hub or library it uses with what that one needs."""
+        r = self.repo(name)
+        if r is not None and r.get('role') == 'root':
+            return []
+        if r is not None and r.get('role') in ('hub', 'library'):
+            ps = parents_of(r)
+            names = {h['name'] for h in self.hubs_above(ps[0])} if len(ps) == 1 else set()
+        else:
+            hub, uses = self._paper_hub_and_uses(name)
+            names = {h['name'] for h in self.hubs_above(hub)}
+            for u in uses:
+                if (self.repo(u) or {}).get('role') in ('hub', 'library'):
+                    names |= {u} | {x['name'] for x in self.needs(u)}
+        return [x for x in self.library_repos() if x['name'] in names or x.get('role') == 'root']
+
+    def below(self, name: str) -> set[str]:
+        """The repositories below the node `name`, none of which it may require: for the root, every
+        other repository; for a hub, its sub-hubs, the libraries under it or under them, the papers
+        of those hubs, and the papers that use one of those hubs or libraries; for a library, the
+        papers that use it."""
+        r = self.repo(name)
+        if r is None or r.get('role') not in ('root', 'hub', 'library'):
+            return set()
+        if r.get('role') == 'root':
+            return ({x['name'] for x in self.repos if x is not r and x.get('role') != 'tool'}
+                    | {p.repo for p in self.papers})
+        hubs = {name} if r.get('role') == 'hub' else set()
+        grown = True
+        while grown:
+            more = {h['name'] for h in self.hubs if parents_of(h)[:1] and parents_of(h)[0] in hubs}
+            grown = not more <= hubs
+            hubs |= more
+        libs = {x['name'] for x in self.libraries if set(parents_of(x)) & hubs}
+        libs |= {name} if r.get('role') == 'library' else set()
+        papers = {p.repo for p in self.papers if p.hub in hubs or set(p.uses) & (hubs | libs)}
+        papers |= {x['name'] for x in self.repos
+                   if x.get('role') in ('paper', 'background') and set(parents_of(x)) & hubs}
+        return (hubs | libs | papers) - {name}
 
     def kind(self, hub: dict) -> str:
         """"inference" or "theory": the kind of the hub under the root that `hub` is, or is under."""
@@ -181,35 +292,70 @@ class Collection:
         names = [r['name'] for r in self.repos]
         for r in self.repos:
             where = f"repository {r.get('name')!r}"
-            if r.get('role') not in ROLES:
-                errors.append(f"{where}: role {r.get('role')!r} is not one of {ROLES}")
-            if r.get('role') in ('hub', 'library', 'paper', 'background') and r.get('parent') not in names:
-                errors.append(f"{where}: its parent {r.get('parent')!r} is not in the registry")
-            if r.get('role') == 'hub':
-                above = self.repo(r.get('parent', ''))
+            role = r.get('role')
+            if role not in ROLES:
+                errors.append(f"{where}: role {role!r} is not one of {ROLES}")
+            # Its parents: `parents`, a list of names, or `parent`, one name; never both.
+            if 'parent' in r and 'parents' in r:
+                errors.append(f"{where}: gives both `parent` and `parents`: write `parents` only")
+            if 'parents' in r and not (isinstance(r['parents'], list)
+                                       and all(isinstance(x, str) for x in r['parents'])):
+                errors.append(f"{where}: `parents` is a list of the names of the nodes right above it")
+            ps = parents_of(r)
+            for x in ps:
+                if x not in names:
+                    errors.append(f"{where}: its parent {x!r} is not in the registry")
+            if role in ('hub', 'paper', 'background') and len(ps) != 1:
+                errors.append(f"{where}: a {role} has one parent, not {len(ps)}")
+            if role == 'root' and ps:
+                errors.append(f"{where}: the root is under no node")
+            if role == 'hub':
+                above = self.repo(ps[0]) if ps else None
                 if above is not None and above.get('role') not in ('root', 'hub'):
                     errors.append(f"{where}: the parent of a hub is the root or a hub, not {above['name']}")
-                seen_up, up = set(), r
-                while up is not None and up.get('role') == 'hub':
-                    if up['name'] in seen_up:
-                        errors.append(f"{where}: the parents of the hubs form a cycle")
-                        break
-                    seen_up.add(up['name'])
-                    up = self.repo(up.get('parent', ''))
-            if r.get('role') == 'hub':
-                under_root = (self.repo(r.get('parent', '')) or {}).get('role') == 'root'
+                under_root = (above or {}).get('role') == 'root'
                 if under_root and r.get('kind') not in HUB_KINDS:
                     errors.append(f"{where}: a hub under the root has a `kind`, one of {HUB_KINDS}")
                 if not under_root and 'kind' in r:
                     errors.append(f"{where}: a sub-hub is of its hub's kind and states none")
-            if r.get('role') == 'library':
-                above = self.repo(r.get('parent', ''))
-                if above is not None and above.get('role') != 'hub':
-                    errors.append(f"{where}: the parent of a library is a hub, not {above['name']}")
+            if role == 'library':
+                if not ps:
+                    errors.append(f"{where}: a library is under one hub or several (`parents`)")
+                if len(set(ps)) != len(ps):
+                    errors.append(f"{where}: names a parent twice")
+                for x in ps:
+                    above = self.repo(x)
+                    if above is not None and above.get('role') != 'hub':
+                        errors.append(f"{where}: the parents of a library are hubs, not {x}")
+                for x in ps:
+                    for y in ps:
+                        if y != x and y in {h['name'] for h in self.hubs_above(x)}:
+                            errors.append(f"{where}: its parent {y} is above its parent {x}: a library is "
+                                          'under the hubs of its family\'s papers, none above another')
                 if 'kind' in r:
                     errors.append(f"{where}: a library is of its hub's kind and states none")
-            if r.get('role') in ('root', 'hub', 'library') and r.get('package') not in self.train.get('pins', {}):
+            if 'families' in r:
+                fams = r['families']
+                if role != 'library':
+                    errors.append(f"{where}: only a library states `families`")
+                elif not isinstance(fams, list) or any(not parse_families({'families': [x]}) for x in fams):
+                    errors.append(f"{where}: `families` is a list of \"<hub>: <families>\", as in "
+                                  'collection/foundations.toml')
+                else:
+                    for hub, fid in parse_families(r):
+                        if hub not in ps:
+                            errors.append(f"{where}: `families` names {hub}, which is not one of its parents")
+                        elif hub in self.catalogs and (hub, fid) not in self.families:
+                            errors.append(f"{where}: `families` names the family {fid} of {hub}, which its "
+                                          'catalog lacks')
+            if role in ('root', 'hub', 'library') and r.get('package') not in self.train.get('pins', {}):
                 errors.append(f"{where}: [train.pins] has no commit of its library {r.get('package')!r}")
+        cycle = find_cycle({r['name']: parents_of(r) for r in self.repos})
+        if cycle:
+            errors.append('the parents in the registry form a cycle: ' + ' -> '.join(cycle))
+        for pkg, rev in self.train.get('pins', {}).items():
+            if not re.fullmatch(r'[0-9a-f]{40}', str(rev)):
+                errors.append(f'[train.pins]: {pkg} is pinned to {rev!r}, not to the full hash of a commit')
         if len(set(names)) != len(names):
             errors.append('the registry lists a repository twice')
         hubs = {h['name'] for h in self.hubs}
@@ -287,10 +433,10 @@ class Collection:
         # A hub's catalog lists its sub-hubs, which the registry places under it.
         for hub, listed in self.subhubs.items():
             names_listed = {x.get('repo') for x in listed}
-            below = {h['name'] for h in self.hubs if h.get('parent') == hub}
-            for x in sorted(names_listed - below):
+            under = {h['name'] for h in self.hubs if parents_of(h)[:1] == [hub]}
+            for x in sorted(names_listed - under):
                 errors.append(f'catalog of {hub}: lists the sub-hub {x!r}, whose parent in the registry is not {hub}')
-            for x in sorted(below - names_listed):
+            for x in sorted(under - names_listed):
                 errors.append(f'catalog of {hub}: does not list its sub-hub {x!r} ([[subhub]])')
         # A paper has one entry in all the catalogs: no two entries share a DOI, an arXiv, PubMed or
         # PubMed Central identifier, or a title and a first author.
@@ -424,7 +570,8 @@ def private_folder() -> Path | None:
 def load(private: bool = False, hubs_from: Path | None = None) -> Collection:
     """The registry, the foundations, and the catalog of every hub found in the workspace. With
     `private`, the private overlay (catalog-private.toml in the private folder) is merged in: it
-    holds what the public files must not say. READMEs are rendered without it."""
+    holds what the public files must not say (repositories, their pins in [train.pins], fields of
+    papers). READMEs are rendered without it."""
     reg = _toml(COLLECTION / 'repos.toml')
     c = Collection(train=reg.get('train', {}), repos=reg.get('repo', []),
                    foundations=_toml(COLLECTION / 'foundations.toml').get('foundation', []))
@@ -433,6 +580,9 @@ def load(private: bool = False, hubs_from: Path | None = None) -> Collection:
     if private and folder and (folder / 'catalog-private.toml').exists():
         overlay = _toml(folder / 'catalog-private.toml')
         c.repos += overlay.get('repo', [])
+        # A library that is not public yet has its pin in the overlay's [train.pins].
+        if overlay.get('train', {}).get('pins'):
+            c.train = {**c.train, 'pins': {**c.train.get('pins', {}), **overlay['train']['pins']}}
     for hub in c.hubs:
         path = (hubs_from / hub['name'] if hubs_from else repo_path(hub['name'], 'hub')) / 'catalog' / 'papers.toml'
         if not path.exists():

@@ -5,9 +5,11 @@
     python3 scripts/move_train.py ID...            # move these papers' repositories
     python3 scripts/move_train.py --behind         # move every one that is behind and can move
     python3 scripts/move_train.py ... --dry-run    # print the plan and stop
+    python3 scripts/move_train.py --order          # the order in which the train moves
 
 A repository is behind when its toolchain is not the train's Lean, or its lakefile does not require
-the train's Mathlib and the train's pins of the root, of the hubs above it and of the hubs it uses.
+the train's Mathlib and the train's pins of the root, of the hubs above it and of the hubs and
+libraries it uses.
 A repository on the train that does not require a formalized paper it builds on is listed, and
 moves only when named.
 
@@ -135,16 +137,63 @@ def move(c: col.Collection, p: col.Paper, reqs: list[dict], cannot: list[str]) -
     return sh(['git', 'rev-parse', '--short', 'HEAD'], repo).stdout.strip()
 
 
+def order(c: col.Collection) -> None:
+    """Print the order in which the train moves (docs/WORKFLOW.md, Section 7): the root, the hubs and
+    the libraries, then the formalized papers' repositories, each after every repository it requires,
+    by its lakefile (or, for one not in the workspace, by the conventions and its `builds_on`). The
+    repositories of one step require none of one another, and move in parallel."""
+    nodes = [r['name'] for r in c.library_repos()]
+    papers = list(dict.fromkeys(p.repo for p in c.papers if p.status == 'formalized'))
+    owner = {p.root: p.repo for p in c.papers} | {r['package']: r['name'] for r in c.repos if r.get('package')}
+    deps: dict[str, set[str]] = {}
+    for name in nodes + papers:
+        lakefile = c.path(name) / 'lakefile.toml'
+        if lakefile.is_file():
+            required = {r.get('name') for r in tomllib.loads(lakefile.read_text()).get('require', [])}
+            deps[name] = {owner[x] for x in required if x in owner}
+        else:
+            deps[name] = {x['name'] for x in c.needs(name)} | {
+                c.paper(d).repo for p in c.papers if p.repo == name for d in p.builds_on
+                if c.paper(d).status == 'formalized'}
+        # The libraries move first, each after the libraries it requires; then the papers.
+        deps[name] &= set(nodes if name in nodes else papers) - {name}
+    level: dict[str, int] = {}
+
+    def depth(name: str, seen: tuple = ()) -> int:
+        if name not in level:
+            if name in seen:
+                raise SystemExit('the requirements form a cycle: ' + ' -> '.join(seen + (name,)))
+            first = 0 if name in nodes else max((depth(x) for x in nodes), default=0)
+            level[name] = 1 + max((depth(d, seen + (name,)) for d in deps[name]), default=first)
+        return level[name]
+
+    print('The train moves in this order; the repositories of one step require none of one another, and '
+          'move in parallel.')
+    for title, names in (('The root, the hubs and the libraries', nodes),
+                         ('The formalized papers, upstream first', papers)):
+        print(f'\n{title}:')
+        steps: dict[int, list[str]] = {}
+        for name in names:
+            steps.setdefault(depth(name), []).append(name)
+        for i in sorted(steps):
+            print(f'  {i:2}. ' + ', '.join(steps[i]))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('ids', nargs='*', help="papers' ids in their hubs' catalogs")
     ap.add_argument('--behind', action='store_true', help='every repository that is behind and can move')
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--order', action='store_true',
+                    help='print the order in which the train moves: the libraries, then the formalized papers')
     args = ap.parse_args()
     c = col.load(private=True)
     errors = c.validate()
     if errors:
         raise SystemExit('the catalogs have errors; run scripts/status.py check')
+    if args.order:
+        order(c)
+        return
     # One entry per repository: the first paper of a shared one.
     papers = list({p.repo: p for p in reversed(c.papers)}.values())[::-1]
     if args.ids:

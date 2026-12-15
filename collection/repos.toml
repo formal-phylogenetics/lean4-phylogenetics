@@ -1,11 +1,12 @@
-# The registry of the collection: the repositories, as a tree, and the versions they all share.
+# The registry of the collection: the repositories, as a graph, and the versions they all share.
 #
 # The root, lean4-phylogenetics, holds the library that every repository shares. Each hub holds the
 # library of what its papers share, and the catalog of its papers (catalog/papers.toml in the hub).
-# A hub's parent is the root or the hub above it, of which it is a sub-hub; a repository requires the
-# libraries of the root and of every hub above it. A library is a repository under a hub with a
-# library and no catalog: what some papers of that hub share and the rest do not; those papers name
-# it in `uses`, and require it.
+# The root and the hubs form a tree: a hub's parent is the root or the hub above it, of which it is a
+# sub-hub; a repository requires the libraries of the root and of every hub above it. A library is a
+# repository with a library and no catalog, for what only the papers of one family of methods share:
+# it is under the hub of those papers, or under each hub that has some, and those papers name it in
+# `uses`, and require it.
 # A paper's repository is listed in its hub's catalog; it is listed here too only when it needs a
 # note (it is off the train, or has generic module roots). A definition or result goes to the lowest
 # node above every repository that uses it (docs/CONVENTIONS.md, Section 4).
@@ -13,7 +14,7 @@
 # scripts/status.py renders the README's tables from this file and compares it with the
 # repositories on disk; scripts/new_paper.py reads [train].
 
-# The release that every repository is on, and the commit of each library of the tree that the
+# The release that every repository is on, and the commit of each library of the collection that the
 # repositories below it require. Move the train deliberately, root first (docs/WORKFLOW.md, Section 7).
 [train]
 lean = "leanprover/lean4:v4.37.0-rc1"
@@ -32,12 +33,17 @@ PhyloStatistics = "fe71740ce67607490b79e0d48b30071b810f95e8"   # lean4-phylo-sta
 PhyloGeometry = "89b49438b268105eabb6843bc800a4f2c832f5ee"     # lean4-phylo-geometry 0.1.0
 PhyloPlacement = "994f5ababb6d3c540b31e9002b6a14dadb8ca4c6"    # lean4-phylo-placement 0.1.0
 
-# role: root | hub | library (under a hub, with no catalog) | paper | background (a formalized paper
-#   outside every catalog) | tool
-# parent: the hub or root above it (a hub under a hub is a sub-hub); a library's is a hub
+# role: root | hub | library (with a library and no catalog, under one hub or several) | paper |
+#   background (a formalized paper outside every catalog) | tool
+# parents: the nodes right above it. A hub has one: the root, or the hub it is a sub-hub of. A
+#   library has the hub of its family's papers, or each hub that has papers of its family, none
+#   above another. A paper listed here has its hub. `parent = "<name>"` is read as
+#   `parents = ["<name>"]`; an entry gives one or the other
+# families: for a library, the families of the catalogs whose papers it serves, as in
+#   collection/foundations.toml ("lean4-phylo-species-tree: 1, 3, 5, 6"); optional
 # kind: for a hub under the root, "inference" (the papers on estimating one object, with the theory
 #   of each estimator) or "theory" (the papers of one kind of general result); docs/CONVENTIONS.md,
-#   Section 1. A sub-hub, or a library, is of its hub's kind
+#   Section 1. A sub-hub and a library state none
 # require: whether new repositories may require it: "always", "when-needed", or "no" (see `note`)
 
 [[repo]]
