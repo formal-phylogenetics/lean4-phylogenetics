@@ -20,10 +20,15 @@ Here:
 
 * `tripartitionWeight` is `W`, for any weights `w : QuartetTree X → ℝ`; `nodeWeight` is its value at a node of a
   hierarchy (`nodeWeight_eq_tripartitionWeight`);
+* `IsSplitBy.cover`, `IsSplitBy.taxa_subset`: the taxa of a quartet tree split by a tripartition lie in
+  its parts, and each part meets them;
 * `IsHierarchy.card_filter_isAnchorOf` is "each quartet is associated to exactly two nodes", and
   `two_mul_quartetSupport_unroot`, `two_mul_quartetSupport_eq_sum_tripartitionWeight` and
   `IsBinaryTree.exists_two_mul_quartetSupport` are the resulting identity;
 * `IsBinaryClusterTree 𝒞 C R` says that `R` is a binary rooted tree on the taxa `C` with clusters in `𝒞`;
+  `IsBinaryClusterTree.mono` enlarges `𝒞`, and `IsBinaryClusterTree.childClusters_node`,
+  `IsBinaryClusterTree.childClusters_insert_left`, `IsBinaryClusterTree.childClusters_insert_right` give
+  the children in a tree with two subtrees;
 * `astralValue` is the recursion `C(·)` (with values in `WithBot ℝ`, `⊥` when `A` has no tree),
   `IsTraceback` is backtracking under any rule for breaking ties, and `astralTrace` is one such rule;
 * `astralValue_eq_max` is the correctness of the recursion over clusters, and `IsTraceback.isAstralOptimal`,
@@ -31,6 +36,13 @@ Here:
   `quartetSupport` among the binary trees with sides in `𝒞`.
 
 Running times, and the computation of `W` from the gene trees without listing quartets, are not treated.
+
+## Sources
+
+`IsSplitBy.cover` and `IsBinaryClusterTree.mono` come from lean4-astral (`Astral/Approach/Weights.lean`,
+and `Astral/Approach/Recursion.lean`, where the second is `isBinaryClusterTree_mono`);
+`IsSplitBy.taxa_subset` from lean4-wastral (`Wastral/Algorithm/DP.lean`) and lean4-astral-pro2
+(`AstralPro2/Search/Cost.lean`), <https://github.com/formal-phylogenetics>.
 -/
 
 @[expose] public noncomputable section
@@ -76,6 +88,33 @@ theorem isAnchoredAt_rotate (A B C : Finset X) (s : QuartetTree X) :
     IsAnchoredAt A B C s ↔ IsAnchoredAt B C A s := by
   unfold IsAnchoredAt
   tauto
+
+omit [Fintype X] in
+/-- A quartet tree with a cherry split between `A` and `B` and the other cherry inside `C`: its taxa
+lie in the three parts, each part meets them, and a cherry lies inside `C`. -/
+theorem IsSplitBy.cover {A B C : Finset X} {s : QuartetTree X} (h : IsSplitBy A B C s) :
+    s.taxa ⊆ A ∪ B ∪ C ∧ (s.taxa ∩ A).Nonempty ∧ (s.taxa ∩ B).Nonempty ∧
+      (s.taxa ∩ C).Nonempty ∧ ∃ Q ∈ s.val, Q ⊆ C := by
+  obtain ⟨a, ha, b, hb, hab, hsub⟩ := h
+  have hR := s.sdiff_mem hab
+  obtain ⟨z, hz⟩ : (s.taxa \ {a, b}).Nonempty := by
+    rw [← card_pos, s.card_of_mem hR]
+    norm_num
+  refine ⟨fun x hx => ?_, ⟨a, mem_inter.2 ⟨s.subset_taxa hab (by simp), ha⟩⟩,
+    ⟨b, mem_inter.2 ⟨s.subset_taxa hab (by simp), hb⟩⟩,
+    ⟨z, mem_inter.2 ⟨(mem_sdiff.1 hz).1, hsub hz⟩⟩, _, hR, hsub⟩
+  by_cases hx' : x ∈ ({a, b} : Finset X)
+  · rcases mem_insert.1 hx' with rfl | hx'
+    · exact mem_union_left _ (mem_union_left _ ha)
+    · rw [mem_singleton.1 hx']
+      exact mem_union_left _ (mem_union_right _ hb)
+  · exact mem_union_right _ (hsub (mem_sdiff.2 ⟨hx, hx'⟩))
+
+omit [Fintype X] in
+/-- The taxa of a quartet tree split by a tripartition lie in its parts. -/
+theorem IsSplitBy.taxa_subset {A B C : Finset X} {s : QuartetTree X} (h : IsSplitBy A B C s) :
+    s.taxa ⊆ A ∪ B ∪ C :=
+  h.cover.1
 
 /-- The weight of a tripartition does not depend on the order of the first two parts. -/
 theorem tripartitionWeight_comm (w : QuartetTree X → ℝ) (A B C : Finset X) :
@@ -546,16 +585,6 @@ inductive IsBinaryClusterTree (𝒞 : Finset (Finset X)) : Finset X → Finset (
 /-- The total weight of a rooted tree: the sum of the weights of its nodes. -/
 def treeWeight (w : QuartetTree X → ℝ) (R : Finset (Finset X)) : ℝ := ∑ U ∈ R, nodeWeight w R U
 
-private theorem childClusters_eq_of_forall {R R' : Finset (Finset X)} {U : Finset X} (hR' : R' ⊆ R)
-    (h : ∀ V ∈ R, V ⊂ U → V ∈ R') : childClusters R U = childClusters R' U := by
-  ext V
-  simp only [mem_childClusters]
-  constructor
-  · rintro ⟨hV, hVU, hmax⟩
-    exact ⟨h V hV hVU, hVU, fun C hC => hmax C (hR' hC)⟩
-  · rintro ⟨hV, hVU, hmax⟩
-    exact ⟨hR' hV, hVU, fun C hC hVC hCU => hmax C (h C hC hCU) hVC hCU⟩
-
 namespace IsBinaryClusterTree
 
 variable {𝒞 : Finset (Finset X)} {C : Finset X} {R : Finset (Finset X)}
@@ -656,14 +685,29 @@ theorem singleton_mem (h : IsBinaryClusterTree 𝒞 C R) : ∀ x ∈ C, {x} ∈ 
     · exact mem_insert_of_mem (mem_union_right _ (ihB x hx))
 
 omit [Fintype X] in
-private theorem ssubset_union_left_of {A B : Finset X} (hB : B.Nonempty) (hAB : Disjoint A B) :
-    A ⊂ A ∪ B := by
-  obtain ⟨x, hx⟩ := hB
-  exact (ssubset_iff_of_subset subset_union_left).2
-    ⟨x, mem_union_right _ hx, fun hxA => disjoint_left.1 hAB hxA hx⟩
+/-- A binary cluster tree with clusters in `𝒞` has its clusters in every family containing `𝒞`. -/
+theorem mono {𝒞' : Finset (Finset X)} (h𝒞 : 𝒞 ⊆ 𝒞') (h : IsBinaryClusterTree 𝒞 C R) :
+    IsBinaryClusterTree 𝒞' C R := by
+  induction h with
+  | leaf x => exact .leaf x
+  | node hA hB hAB _ _ ihA ihB => exact .node (h𝒞 hA) (h𝒞 hB) hAB ihA ihB
+
+omit [Fintype X] in
+/-- The taxa `A` of the left subtree of a node `A ∪ B` are a proper part of it. -/
+theorem ssubset_union_left {A B : Finset X} {RB : Finset (Finset X)}
+    (hRB : IsBinaryClusterTree 𝒞 B RB) (hAB : Disjoint A B) : A ⊂ A ∪ B :=
+  left_lt_sup.2 fun hBA => by
+    obtain ⟨x, hx⟩ := hRB.nonempty B hRB.self_mem
+    exact disjoint_left.1 hAB (hBA hx) hx
+
+omit [Fintype X] in
+/-- The taxa `B` of the right subtree of a node `A ∪ B` are a proper part of it. -/
+theorem ssubset_union_right {A B : Finset X} {RA : Finset (Finset X)}
+    (hRA : IsBinaryClusterTree 𝒞 A RA) (hAB : Disjoint A B) : B ⊂ A ∪ B :=
+  union_comm B A ▸ hRA.ssubset_union_left hAB.symm
 
 /-- Below a node of the left subtree, a tree and its left subtree have the same children. -/
-private theorem childClusters_insert_left {A B T : Finset X} {RA RB : Finset (Finset X)}
+theorem childClusters_insert_left {A B T : Finset X} {RA RB : Finset (Finset X)}
     (hRA : IsBinaryClusterTree 𝒞 A RA) (hRB : IsBinaryClusterTree 𝒞 B RB) (hAB : Disjoint A B)
     (hT : A ⊆ T) {U : Finset X} (hU : U ∈ RA) :
     childClusters (insert T (RA ∪ RB)) U = childClusters RA U := by
@@ -678,7 +722,7 @@ private theorem childClusters_insert_left {A B T : Finset X} {RA RB : Finset (Fi
       exact absurd (hRB.subset V hV hx) (disjoint_left.1 hAB (hUA (hVU.subset hx)))
 
 /-- Below a node of the right subtree, a tree and its right subtree have the same children. -/
-private theorem childClusters_insert_right {A B T : Finset X} {RA RB : Finset (Finset X)}
+theorem childClusters_insert_right {A B T : Finset X} {RA RB : Finset (Finset X)}
     (hRA : IsBinaryClusterTree 𝒞 A RA) (hRB : IsBinaryClusterTree 𝒞 B RB) (hAB : Disjoint A B)
     (hT : B ⊆ T) {U : Finset X} (hU : U ∈ RB) :
     childClusters (insert T (RA ∪ RB)) U = childClusters RB U := by
@@ -686,13 +730,13 @@ private theorem childClusters_insert_right {A B T : Finset X} {RA RB : Finset (F
   exact childClusters_insert_left hRB hRA hAB.symm hT hU
 
 /-- The children of the root of a tree are the roots of its two subtrees. -/
-private theorem childClusters_node {A B : Finset X} {RA RB : Finset (Finset X)}
+theorem childClusters_node {A B : Finset X} {RA RB : Finset (Finset X)}
     (hRA : IsBinaryClusterTree 𝒞 A RA) (hRB : IsBinaryClusterTree 𝒞 B RB) (hAB : Disjoint A B) :
     childClusters (insert (A ∪ B) (RA ∪ RB)) (A ∪ B) = {A, B} := by
   have hAne := hRA.nonempty A hRA.self_mem
   have hBne := hRB.nonempty B hRB.self_mem
-  have hAT := ssubset_union_left_of hBne hAB
-  have hBT : B ⊂ A ∪ B := union_comm A B ▸ ssubset_union_left_of hAne hAB.symm
+  have hAT := hRB.ssubset_union_left hAB
+  have hBT := hRA.ssubset_union_right hAB
   have hAm : A ∈ insert (A ∪ B) (RA ∪ RB) := mem_insert_of_mem (mem_union_left _ hRA.self_mem)
   have hBm : B ∈ insert (A ∪ B) (RA ∪ RB) := mem_insert_of_mem (mem_union_right _ hRB.self_mem)
   ext V
@@ -757,13 +801,11 @@ theorem treeWeight_node (w : QuartetTree X → ℝ) {A B : Finset X} {RA RB : Fi
     treeWeight w (insert (A ∪ B) (RA ∪ RB)) =
       treeWeight w RA + treeWeight w RB + tripartitionWeight w A B (A ∪ B)ᶜ := by
   have hAne := hRA.nonempty A hRA.self_mem
-  have hBne := hRB.nonempty B hRB.self_mem
   have hnot : A ∪ B ∉ RA ∪ RB := by
     intro hm
     rcases mem_union.1 hm with hm | hm
-    · exact not_subset_of_ssubset (ssubset_union_left_of hBne hAB) (hRA.subset _ hm)
-    · have hBT : B ⊂ A ∪ B := union_comm A B ▸ ssubset_union_left_of hAne hAB.symm
-      exact not_subset_of_ssubset hBT (hRB.subset _ hm)
+    · exact not_subset_of_ssubset (hRB.ssubset_union_left hAB) (hRA.subset _ hm)
+    · exact not_subset_of_ssubset (hRA.ssubset_union_right hAB) (hRB.subset _ hm)
   have hdisj : Disjoint RA RB := disjoint_left.2 fun U hUA hUB => by
     obtain ⟨x, hx⟩ := hRA.nonempty U hUA
     exact disjoint_left.1 hAB (hRA.subset U hUA hx) (hRB.subset U hUB hx)

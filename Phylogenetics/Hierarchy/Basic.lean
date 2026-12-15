@@ -16,6 +16,8 @@ no edge lengths and no coalescent.
 * `IsHierarchy.subset_or_subset_of_mem`: clusters with a common element are nested.
 * `lca H T`: the smallest cluster containing `T`; `IsHierarchy.lca_mem`, `subset_lca`,
   `lca_subset`, `IsHierarchy.lca_eq_iff`, `IsHierarchy.lca_pair_eq_of_mem_childClusters`.
+* `childClusters_eq_of_forall`: a subfamily that keeps the clusters below a cluster keeps its
+  children.
 * `mem_childClusters`, `IsHierarchy.disjoint_of_mem_childClusters`,
   `IsHierarchy.exists_mem_childClusters`, `IsHierarchy.sup_childClusters`,
   `IsHierarchy.two_le_card_childClusters`: the children of a cluster with at least two elements
@@ -68,6 +70,18 @@ theorem mem_childClusters {H : Finset (Finset X)} {A B : Finset X} :
 
 theorem childClusters_subset (H : Finset (Finset X)) (A : Finset X) : childClusters H A ⊆ H :=
   filter_subset _ _
+
+/-- A family `R` and a subfamily `R'` give a cluster `U` the same children when every cluster of `R`
+strictly inside `U` lies in `R'`. -/
+theorem childClusters_eq_of_forall {R R' : Finset (Finset X)} {U : Finset X} (hR' : R' ⊆ R)
+    (h : ∀ V ∈ R, V ⊂ U → V ∈ R') : childClusters R U = childClusters R' U := by
+  ext V
+  simp only [mem_childClusters]
+  constructor
+  · rintro ⟨hV, hVU, hmax⟩
+    exact ⟨h V hV hVU, hVU, fun C hC => hmax C (hR' hC)⟩
+  · rintro ⟨hV, hVU, hmax⟩
+    exact ⟨hR' hV, hVU, fun C hC hVC hCU => hmax C (h C hC hCU) hVC hCU⟩
 
 /-- In a hierarchy, the children of a cluster with at least two elements partition it, and a
 singleton has no children. -/
