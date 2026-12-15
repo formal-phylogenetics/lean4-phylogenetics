@@ -161,6 +161,7 @@ import all Phylogenetics.Tree.GeneTree.Timed
 import all Phylogenetics.Tree.GeneTree.TimedInduce
 import all Phylogenetics.Tree.GeneTree.TimedPaths
 import all Phylogenetics.Tree.Metric
+import all Phylogenetics.Tree.NNI
 import all Phylogenetics.Tree.NeighborJoining
 import all Phylogenetics.Tree.RobinsonFoulds
 import all Phylogenetics.Tree.Splice
@@ -239,6 +240,7 @@ meta def mainResults : List (String × Name) :=
    ("The optimum of the ASTRAL dynamic program", ``Phylogenetics.astralTree_isAstralOptimal),
    ("The recursion over allowed clusters for any weight of tripartitions",
     ``Phylogenetics.clusterValue_spec),
+   ("A nearest neighbor interchange keeps a tree binary", ``Phylogenetics.IsBinaryTree.nni),
    ("At rho = 1, the mixture over the displayed trees", ``Phylogenetics.RootedNetwork.nmscCF_rho_one),
    ("At rho = 1, a bound on concordance factors from an arc separating a cherry",
     ``Phylogenetics.RootedNetwork.one_sub_exp_le_sub_nmscCF_rho_one),
