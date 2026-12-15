@@ -13,9 +13,9 @@ quartet trees displayed on `T`, and so `T` and `w`, can be read off from the met
 ## Main definitions and results
 
 * `treeMetric`, `TreeBuilder`, `IsExactBuilder`.
-* In the namespace `Phylogenetics.TreeMetric`: `card_four_of_ne`, `exists_eq_quartetTree`,
-  `displays_quartetTree_iff`, `fourPoint_treeMetric`, `displays_iff_fourPoint`,
-  `exists_pair_not_in_proper`, `eq_of_treeMetric_eq`.
+* In the namespace `Phylogenetics.TreeMetric`: `exists_eq_quartetTree`, `displays_quartetTree_iff`,
+  `fourPoint_treeMetric`, `displays_iff_fourPoint`, `exists_pair_not_in_proper`,
+  `eq_of_treeMetric_eq`.
 * For the nodes on the path between two taxa: `blockOf`, `pathNodes`, `otherBlocks`, `JoinsAt`,
   `pathNodes_order`, `JoinsAt.unique`, `exists_joinsAt`, `sum_card_otherBlocks`, `nodeOfSide`,
   `nodeOfSide_compl_block`.
@@ -61,9 +61,7 @@ namespace Phylogenetics.TreeMetric
 
 variable {X : Type*} [DecidableEq X]
 
-theorem card_four_of_ne {a b c d : X} (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) (hbc : b ≠ c)
-    (hbd : b ≠ d) (hcd : c ≠ d) : ({a, b, c, d} : Finset X).card = 4 := by
-  rw [card_insert_of_notMem (by simp [*]), card_insert_of_notMem (by simp [*]), card_pair hcd]
+@[deprecated (since := "2026-12-14")] alias card_four_of_ne := Finset.card_four_of_ne
 
 section
 
@@ -80,7 +78,7 @@ theorem exists_eq_quartetTree (s : QuartetTree X) :
   have hdis := hd {a, b} (by simp) {c, d} (by simp) hBC
   have hdis' := Finset.disjoint_left.mp hdis
   have : ({a, b, c, d} : Finset X).card = 4 :=
-    card_four_of_ne hab (fun h => hdis' (a := a) (by simp) (by simp [h]))
+    Finset.card_four_of_ne hab (fun h => hdis' (a := a) (by simp) (by simp [h]))
       (fun h => hdis' (a := a) (by simp) (by simp [h]))
       (fun h => hdis' (a := b) (by simp) (by simp [h]))
       (fun h => hdis' (a := b) (by simp) (by simp [h])) hcd
@@ -90,7 +88,7 @@ theorem exists_eq_quartetTree (s : QuartetTree X) :
 theorem displays_quartetTree_iff {T : Finset (Finset X)} (hT : IsSplitFamily T) {a b c d : X}
     (h : ({a, b, c, d} : Finset X).card = 4) :
     Displays T (quartetTree a b c d h) ↔ ∃ A ∈ T, a ∈ A ∧ b ∈ A ∧ c ∉ A ∧ d ∉ A := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   constructor
   · rintro ⟨A, hA, hs⟩
     simp only [quartetTree_taxa, quartetTree_val, mem_insert, mem_singleton] at hs
@@ -163,7 +161,7 @@ omit [Fintype X] in
 theorem val_eq_of_mem {s : QuartetTree X} {B : Finset X} (hB : B ∈ s.val) :
     s.val = {B, s.taxa \ B} := by
   obtain ⟨a, b, c, d, h, rfl⟩ := exists_eq_quartetTree s
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   rw [quartetTree_taxa]
   simp only [quartetTree_val, mem_insert, mem_singleton] at hB ⊢
   rcases hB with rfl | rfl
@@ -189,7 +187,7 @@ theorem card_filter_four {a b c d : X} (h : ({a, b, c, d} : Finset X).card = 4) 
     (({a, b, c, d} : Finset X).filter P).card =
       (if P a then 1 else 0) + (if P b then 1 else 0) + (if P c then 1 else 0) +
         (if P d then 1 else 0) := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   rw [Finset.card_filter, Finset.sum_insert (by simp [*]), Finset.sum_insert (by simp [*]),
     Finset.sum_pair hcd]
   ring
@@ -200,7 +198,7 @@ theorem card_inter_four {a b c d : X} (h : ({a, b, c, d} : Finset X).card = 4) (
     (A ∩ {a, b, c, d}).card =
       (if a ∈ A then 1 else 0) + (if b ∈ A then 1 else 0) + (if c ∈ A then 1 else 0) +
         (if d ∈ A then 1 else 0) := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   rw [Finset.inter_comm, ← Finset.filter_mem_eq_inter, Finset.card_filter,
     Finset.sum_insert (by simp [*]), Finset.sum_insert (by simp [*]), Finset.sum_pair hcd]
   ring

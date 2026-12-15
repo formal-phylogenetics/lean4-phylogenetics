@@ -69,7 +69,7 @@ theorem quartet_cases (E : Finset L) {A B C D : L}
       ¬ (Violated E A B C D ∧ Unaffected E A B C D) ∧
       ¬ (Violated E A B C D ∧ Deferred E A B C D) ∧
       ¬ (Unaffected E A B C D ∧ Deferred E A B C D) := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h4
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h4
   have hcount : ∀ F : Finset L, (({A, B, C, D} : Finset L) ∩ F).card =
       (if A ∈ F then 1 else 0) + (if B ∈ F then 1 else 0) + (if C ∈ F then 1 else 0) +
         (if D ∈ F then 1 else 0) := by
@@ -89,7 +89,7 @@ contains `a` and `b` but neither `c` nor `d`. -/
 private theorem inter_eq_pair_iff {X : Finset L} {a b c d : L}
     (h4 : ({a, b, c, d} : Finset L).card = 4) :
     X ∩ {a, b, c, d} = {a, b} ↔ a ∈ X ∧ b ∈ X ∧ c ∉ X ∧ d ∉ X := by
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h4
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h4
   constructor
   · intro h
     have hm : ∀ x, x ∈ X ∩ {a, b, c, d} ↔ x ∈ ({a, b} : Finset L) := fun x => by rw [h]

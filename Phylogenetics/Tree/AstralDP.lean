@@ -165,16 +165,6 @@ namespace IsHierarchy
 
 variable {H : Finset (Finset X)}
 
-omit [Fintype X] in
-private theorem exists_eq_pair_of_mem {P : Finset X} {a : X} (hP : P.card = 2) (ha : a ∈ P) :
-    ∃ b, P = {a, b} := by
-  obtain ⟨x, y, -, rfl⟩ := card_eq_two.1 hP
-  rcases mem_insert.1 ha with rfl | h
-  · exact ⟨y, rfl⟩
-  · rw [mem_singleton] at h
-    subst h
-    exact ⟨x, pair_comm _ _⟩
-
 private theorem exists_other_mem {α : Type*} [DecidableEq α] {F : Finset α} {B : α} (hF : F.card = 2)
     (hB : B ∈ F) : ∃ A ∈ F, A ≠ B ∧ ∀ C ∈ F, C = A ∨ C = B := by
   obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hF
@@ -247,7 +237,7 @@ theorem exists_isCherryAnchor_of_other_side (hH : IsHierarchy H)
   have hUP : ¬ Disjoint U P := fun hd => absurd
     (hmax U (mem_filter.2 ⟨hUH, hQB.trans hBU.subset, hd⟩)) (not_le.2 (card_lt_card hBU))
   obtain ⟨a, haU, haP⟩ := not_disjoint_iff.1 hUP
-  obtain ⟨b, rfl⟩ := exists_eq_pair_of_mem hP haP
+  obtain ⟨b, rfl⟩ := Finset.exists_eq_pair_of_mem hP haP
   have hPB : ∀ x ∈ ({a, b} : Finset X), x ∉ B := fun x hx hxB => disjoint_left.1 hBP hxB hx
   have haA := hinA a haU (hPB a (by simp))
   refine ⟨U, hUH, A, hA, B, hBch, hne, a, haA, b, rfl, Or.inr ⟨fun hbU => ?_, hQB⟩⟩

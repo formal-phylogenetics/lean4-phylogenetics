@@ -2,6 +2,7 @@ module
 
 public import Phylogenetics.Hierarchy.Counts
 public import Phylogenetics.Hierarchy.SpeciesTree
+public import Phylogenetics.ForMathlib.Data.Finset.Basic
 
 /-!
 # The root of a species tree on its unrooted tree
@@ -133,13 +134,8 @@ theorem rl_eq_of_unroot_eq {H H' : Finset (Finset X)} (hH : IsHierarchy H)
 
 /-! ### The root of an induced subtree -/
 
-omit [Fintype X] in
-/-- Two sets with the same trace on `S` contain the same taxa of `S`. -/
-theorem rl_mem_iff_of_subtype_eq {S A B : Finset X}
-    (h : A.subtype (· ∈ S) = B.subtype (· ∈ S)) {x : X} (hx : x ∈ S) : x ∈ A ↔ x ∈ B := by
-  have h1 : (⟨x, hx⟩ : S) ∈ A.subtype (· ∈ S) ↔ (⟨x, hx⟩ : S) ∈ B.subtype (· ∈ S) := by
-    rw [h]
-  simpa only [mem_subtype] using h1
+@[deprecated (since := "2026-12-14")]
+alias rl_mem_iff_of_subtype_eq := Finset.mem_iff_of_subtype_eq
 
 /-- If the root of `σ` lies on the edge `A | Aᶜ` of `σ⁻` (`A` and `Aᶜ` are clusters) and `S` meets
 both `A` and `Aᶜ`, then the root of the induced tree `σ(S)` is the root of `σ` and lies on the
@@ -316,7 +312,7 @@ theorem rl_length_rootEdges (hX : 5 ≤ Fintype.card X) {σ σ' : SpeciesTree X}
     -- `B` is the only cluster of `σ` (and of `σ'`) whose trace on `S` is `B ∩ S`
     have huniq : ∀ C ∈ σ.clusters, C.subtype (· ∈ S) = B.subtype (· ∈ S) → C = B := by
       intro C hC hCB
-      have hmem : ∀ x ∈ S, x ∈ C ↔ x ∈ B := fun x hx => rl_mem_iff_of_subtype_eq hCB hx
+      have hmem : ∀ x ∈ S, x ∈ C ↔ x ∈ B := fun x hx => Finset.mem_iff_of_subtype_eq hCB hx
       have hCu : C ≠ univ := by
         rintro rfl
         obtain ⟨y, hy⟩ := hBcS

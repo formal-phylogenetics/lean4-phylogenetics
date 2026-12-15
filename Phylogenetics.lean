@@ -27,6 +27,12 @@ public import Phylogenetics.Computation.ThreeTaxa
 public import Phylogenetics.Computation.Toolkit
 public import Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 public import Phylogenetics.ForMathlib.Analysis.MatrixExponential
+public import Phylogenetics.ForMathlib.Data.Fin.Basic
+public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
+public import Phylogenetics.ForMathlib.Data.Finset.Basic
+public import Phylogenetics.ForMathlib.Data.Finset.Card
+public import Phylogenetics.ForMathlib.Data.Matrix.Mul
+public import Phylogenetics.ForMathlib.Data.Set.Card
 public import Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 public import Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 public import Phylogenetics.ForMathlib.MeasureTheory.WithTop
@@ -157,8 +163,8 @@ public import Phylogenetics.Tree.XTree
 Every module of the library. Import a single module (for instance `Phylogenetics.NMSC.Basic`) to load
 only it and what it imports.
 
-* `Phylogenetics.ForMathlib`: analysis, measure theory and probability that do not mention
-  phylogenetics.
+* `Phylogenetics.ForMathlib`: finite sets, graphs, relations, analysis, measure theory and
+  probability that do not mention phylogenetics.
 * `Phylogenetics.Graph`: directed multigraphs, connectivity, bridges, blobs, trees.
 * `Phylogenetics.Hierarchy`: rooted trees as hierarchies, counts, the location of the root, species trees.
 * `Phylogenetics.Tree`: unrooted trees as split families, quartet trees, tree metrics, gene trees and

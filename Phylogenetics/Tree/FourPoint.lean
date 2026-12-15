@@ -147,11 +147,11 @@ theorem sumOfPairs_of_star (hS : IsSplitFamily T) (hw : ∀ A ∈ T, w Aᶜ = w 
     obtain ⟨hCT, h1, h2, h3, h4⟩ := mem_filter.1 hC
     exact absurd ((displays_quartetTree_iff hS hq).2 ⟨C, hCT, h1, h2, h3, h4⟩)
       (hstar _ (mem_treesOn.2 (by rw [quartetTree_taxa, he])))
-  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := Finset.ne_of_card_four h
   have h1 := hzero h rfl
-  have h2 := hzero (x := a) (y := c) (z := b) (t := d) (card_four_of_ne hac hab had hbc.symm hcd hbd)
+  have h2 := hzero (x := a) (y := c) (z := b) (t := d) (Finset.card_four_of_ne hac hab had hbc.symm hcd hbd)
     (by ext z; simp only [mem_insert, mem_singleton]; tauto)
-  have h3 := hzero (x := a) (y := d) (z := b) (t := c) (card_four_of_ne had hab hac hbd.symm hcd.symm hbc)
+  have h3 := hzero (x := a) (y := d) (z := b) (t := c) (Finset.card_four_of_ne had hab hac hbd.symm hcd.symm hbc)
     (by ext z; simp only [mem_insert, mem_singleton]; tauto)
   obtain ⟨e1, e2⟩ := sumOfPairs_sub hS hw a b c d
   rw [h1, h2] at e1

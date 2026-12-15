@@ -2,6 +2,7 @@ module
 
 public import Phylogenetics.Tree.Defs
 public import Phylogenetics.Hierarchy.Basic
+public import Phylogenetics.ForMathlib.Data.Finset.Card
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -282,21 +283,7 @@ theorem QuartetTree.mem_alternatives {s r : QuartetTree X} :
     r ∈ s.alternatives ↔ r.taxa = s.taxa ∧ r ≠ s := by
   simp [QuartetTree.alternatives]
 
-omit [Fintype X] in
-/-- Four taxa forming a set of four elements are distinct. -/
-theorem ne_of_card_four {a b c d : X} (h : ({a, b, c, d} : Finset X).card = 4) :
-    a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d := by
-  have key : ∀ u v w z : X, ({u, v, w, z} : Finset X).card = 4 → u ≠ v := by
-    rintro u v w z h rfl
-    have : ({u, u, w, z} : Finset X).card ≤ 3 := by
-      rw [Finset.insert_idem]; exact Finset.card_le_three
-    omega
-  refine ⟨key _ _ _ _ h, ?_, ?_, ?_, ?_, ?_⟩
-  · apply key a c b d; rw [← h]; congr 1; grind
-  · apply key a d b c; rw [← h]; congr 1; grind
-  · apply key b c a d; rw [← h]; congr 1; grind
-  · apply key b d a c; rw [← h]; congr 1; grind
-  · apply key c d a b; rw [← h]; congr 1; grind
+@[deprecated (since := "2026-12-14")] alias ne_of_card_four := Finset.ne_of_card_four
 
 /-- The quartet tree with cherries `{a, b}` and `{c, d}`. -/
 def quartetTree (a b c d : X) (h : ({a, b, c, d} : Finset X).card = 4) : QuartetTree X :=
@@ -448,7 +435,7 @@ needed. -/
 theorem displays_unroot_quartetTree_iff {G : Finset (Finset X)} {a b c e : X}
     (h : ({a, b, c, e} : Finset X).card = 4) :
     Displays (unroot G) (quartetTree a b c e h) ↔ geneTreeDisplays G a b c e = true := by
-  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := Finset.ne_of_card_four h
   simp only [geneTreeDisplays, decide_eq_true_eq, Displays, quartetTree_val, quartetTree_taxa,
     mem_insert, mem_singleton]
   have hsets : ∀ A : Finset X, A ∩ {a, b, c, e} = {a, b} ↔ a ∈ A ∧ b ∈ A ∧ c ∉ A ∧ e ∉ A := by

@@ -1,6 +1,8 @@
 module
 
 public import Phylogenetics.NMSC.Level1.Consistency
+public import Phylogenetics.ForMathlib.Data.Fin.VecNotation
+
 /-!
 # Quartet CFs and gene trees on all the taxa
 
@@ -95,12 +97,6 @@ private theorem nd_mem_unroot_restrict_iff {X : Type u} [Fintype X] [DecidableEq
     · exact Or.inl ⟨C, hC, ⟨0, h.1⟩, h⟩
     · exact Or.inr ⟨C, hC, ⟨2, h.1⟩, h⟩
 
-/-- Four distinct taxa give an embedding of the lineages `Fin 4`. -/
-private theorem nd_injective {X : Type u} {a b c e : X} (hab : a ≠ b) (hac : a ≠ c) (hae : a ≠ e)
-    (hbc : b ≠ c) (hbe : b ≠ e) (hce : c ≠ e) : Function.Injective ![a, b, c, e] := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
-
 /-- **Quartet CFs from gene trees on all the lineages** (the sampling consistency of the
 coalescent), for any sampling: when lineage `t` of `L` is sampled from the taxon `s t`, the quartet
 CF of the taxa `s i, s j, s k, s l` of distinct lineages is the probability that the gene tree of
@@ -112,7 +108,7 @@ theorem quartetCF_eq_displays_sample {X : Type u} [DecidableEq X] {L : Type*} [F
     N.quartetCF (s i) (s j) (s k) (s l) =
       ∑ G, if geneTreeDisplays G i j k l then N.geneTreeDist s G else 0 := by
   -- the four lineages `i, j, k, l` of `L`, through the embedding `v`
-  set v : Fin 4 ↪ L := ⟨![i, j, k, l], nd_injective hij hik hil hjk hjl hkl⟩
+  set v : Fin 4 ↪ L := ⟨![i, j, k, l], Matrix.injective_vecFour hij hik hil hjk hjl hkl⟩
   have hsv : (![s i, s j, s k, s l] : Fin 4 → X) = s ∘ v := by
     funext r
     fin_cases r <;> rfl

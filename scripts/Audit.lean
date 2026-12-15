@@ -32,6 +32,12 @@ import all Phylogenetics.Computation.ThreeTaxa
 import all Phylogenetics.Computation.Toolkit
 import all Phylogenetics.ForMathlib.Analysis.AnalyticZeroSet
 import all Phylogenetics.ForMathlib.Analysis.MatrixExponential
+import all Phylogenetics.ForMathlib.Data.Fin.Basic
+import all Phylogenetics.ForMathlib.Data.Fin.VecNotation
+import all Phylogenetics.ForMathlib.Data.Finset.Basic
+import all Phylogenetics.ForMathlib.Data.Finset.Card
+import all Phylogenetics.ForMathlib.Data.Matrix.Mul
+import all Phylogenetics.ForMathlib.Data.Set.Card
 import all Phylogenetics.ForMathlib.MeasureTheory.CountablePiecewise
 import all Phylogenetics.ForMathlib.MeasureTheory.HaarPreimage
 import all Phylogenetics.ForMathlib.MeasureTheory.WithTop

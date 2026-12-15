@@ -1275,7 +1275,7 @@ theorem Net.nmscCF_toRootedNetwork [Fintype N.toGraph.Arc] [Fintype N.toGraph.Ta
     {a b c e : N.toGraph.Taxon} (h : ({a, b, c, e} : Finset N.toGraph.Taxon).card = 4) :
     nmscCF (Net.toRootedNetwork hN h2) N.metricData 0 (quartetTree a b c e h) =
       N.quartetCF a.1 b.1 c.1 e.1 := by
-  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := ne_of_card_four h
+  obtain ⟨hab, hac, hae, hbc, hbe, hce⟩ := Finset.ne_of_card_four h
   rw [quartetCF_eq_displays_sample N hN.2 Subtype.val hab hac hae hbc hbe hce]
   unfold nmscCF
   refine sum_congr rfl fun G _ => ?_

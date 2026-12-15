@@ -61,7 +61,7 @@ theorem badEdge_goodEdge_single {A B C D : L} (h4 : ({A, B, C, D} : Finset L).ca
       goodEdge (fun q => if q = quartetTree A B C D h4 then 1 else 0) X Y =
         (if (X ∈ ({A, B} : Finset L) ∧ Y ∈ ({C, D} : Finset L)) ∨
             (X ∈ ({C, D} : Finset L) ∧ Y ∈ ({A, B} : Finset L)) then 1 else 0) := by
-  obtain ⟨hAB, hAC, hAD, hBC, hBD, hCD⟩ := ne_of_card_four h4
+  obtain ⟨hAB, hAC, hAD, hBC, hBD, hCD⟩ := Finset.ne_of_card_four h4
   constructor
   · unfold badEdge
     rw [Finset.sum_eq_single (quartetTree A B C D h4) (fun q _ hq => by simp [hq])

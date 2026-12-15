@@ -2,7 +2,8 @@
 # Phylogenetics/ against this file, and that the areas form no cycle, so that each area could become a
 # Lake package of its own. Imports of Mathlib are not listed: every area may use them.
 
-# Analysis and measure theory that do not mention phylogenetics, for Mathlib.
+# General mathematics that does not mention phylogenetics, for Mathlib: finite sets, graphs,
+# relations, analysis, measure theory and probability.
 [units.ForMathlib]
 paths = ["Phylogenetics/ForMathlib"]
 imports = []
@@ -16,7 +17,7 @@ imports = []
 # neighbor joining, ASTRAL's dynamic program, gene trees.
 [units.Trees]
 paths = ["Phylogenetics/Hierarchy", "Phylogenetics/Tree"]
-imports = []
+imports = ["ForMathlib"]
 
 # Rooted networks, their cuts, blobs, induced networks and tree of blobs; level-1 networks.
 [units.Networks]
