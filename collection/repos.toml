@@ -32,7 +32,7 @@ PhyloAlgebraic = "ce417dc6184bded95133f696e8c1200810153690"    # lean4-phylo-alg
 PhyloStatistics = "b722bc07e5a3233b310f35912d6ac89e52e1a1ac"   # lean4-phylo-statistics 0.1.0
 PhyloGeometry = "f7b067daf1aa1be446dadac16d64232d8635fd35"     # lean4-phylo-geometry 0.1.0
 PhyloPlacement = "f8700df98c8dc4ec5bb9e07ebdbac5ea97c9328f"    # lean4-phylo-placement 0.1.0
-PhyloAstral = "9f4fce8967142ce568d8c8abc0f677708145a2fe"        # lean4-phylo-astral 0.1.0
+PhyloAstral = "347864ddfa34dbda467db92071993b7354348f97"        # lean4-phylo-astral 0.1.1
 PhyloQmc = "de2a72bad068d71319c4cbfd7549bd85ca759be0"           # lean4-phylo-qmc 0.1.0
 
 # role: root | hub | library (with a library and no catalog, under one hub or several) | paper |

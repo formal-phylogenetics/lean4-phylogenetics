@@ -125,7 +125,7 @@ the collection at one commit, the train:
 | PhyloStatistics | [`b722bc0`](https://github.com/formal-phylogenetics/lean4-phylo-statistics/commit/b722bc07e5a3233b310f35912d6ac89e52e1a1ac) |
 | PhyloGeometry | [`f7b067d`](https://github.com/formal-phylogenetics/lean4-phylo-geometry/commit/f7b067daf1aa1be446dadac16d64232d8635fd35) |
 | PhyloPlacement | [`f8700df`](https://github.com/formal-phylogenetics/lean4-phylo-placement/commit/f8700df98c8dc4ec5bb9e07ebdbac5ea97c9328f) |
-| PhyloAstral | [`9f4fce8`](https://github.com/formal-phylogenetics/lean4-phylo-astral/commit/9f4fce8967142ce568d8c8abc0f677708145a2fe) |
+| PhyloAstral | [`347864d`](https://github.com/formal-phylogenetics/lean4-phylo-astral/commit/347864ddfa34dbda467db92071993b7354348f97) |
 | PhyloQmc | [`de2a72b`](https://github.com/formal-phylogenetics/lean4-phylo-qmc/commit/de2a72bad068d71319c4cbfd7549bd85ca759be0) |
 
 <!-- END collection:train -->
